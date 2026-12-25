@@ -985,6 +985,7 @@ function vAyarlar(){
     <h2>Raporlar</h2>
     <p style="margin:0">${S.year} yılının tahsilat, gelir-gider, kasa ve gecikmiş alacak dökümü. Genel kurulda dağıtmak için uygundur; daireler isimsiz listelenir.</p>
     <div class="actions"><button class="btn primary" data-act="report">Genel kurul raporu (PDF)</button><button class="btn" data-act="xlsx">${S.year} Excel olarak indir</button></div>
+    <div class="actions"><button class="btn primary" data-act="fullReport">Detaylı rapor (Excel)</button><span class="hint">Bugünkü verilerle 7 sayfalık rapor: özet, daireler, gecikenler, tahsilatlar, giderler, aylık gelir-gider, kasa ve banka. Bilgisayarında oluşturulur, hiçbir yere gönderilmez.</span></div>
   </section>
   ${fixCard()}
   ${countCard()}
@@ -2057,6 +2058,7 @@ document.addEventListener('click', async ev => {
     case 'cancelNewYear': $('#nyConfirm').innerHTML=''; break;
     case 'confirmNewYear': doNewYear(Number(t.dataset.aidat)); break;
     case 'xlsx': doXlsx(); break;
+    case 'fullReport': fullReport(); break;
     case 'backup': doBackup(); break;
     case 'doRestore': doRestore(); break;
     case 'cancelRestore': restoreData=null; $('#restoreBox').innerHTML=''; break;
@@ -2823,6 +2825,161 @@ async function bulkSave(){
       await writeLedger(k, cur => cur.concat([{id: uid(), type: 'odeme', amount: amt, date: st.date, desc, method: st.method, note, bulk: grp, at: Date.now()}])); n++; }
     bulkPaySheet.state = null; closeSheet(); toast(n + ' daireye toplam ' + TL(p.total) + ' ödeme yazıldı');
   } catch(e){ if (btn) btn.disabled = false; err(n + ' daireden sonra durdu: ' + saveErr(e) + ' Yazılanları daire sayfasından kontrol et.'); }
+}
+
+/* ---------- detaylı Excel raporu (ExcelJS, tarayıcıda oluşturulur; veri hiçbir yere gönderilmez) ---------- */
+function loadExcelJS(){
+  if (window.ExcelJS) return Promise.resolve(window.ExcelJS);
+  return new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'lib/exceljs.min.js'; sc.onload = () => res(window.ExcelJS); sc.onerror = () => rej(new Error('lib')); document.head.appendChild(sc); });
+}
+async function fullReport(){
+  const btn = document.querySelector('[data-act="fullReport"]'); if (btn){ btn.disabled = true; btn.textContent = 'Rapor hazırlanıyor…'; }
+  try {
+    const X = await loadExcelJS(); const wb = buildReport(X);
+    const buf = await wb.xlsx.writeBuffer();
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([buf], {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+    a.download = 'Ustatahir_Rapor_' + todayISO() + '.xlsx'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+    toast('Rapor indirildi');
+  } catch(e){ console.warn(e); toast(e && e.message === 'lib' ? 'Excel aracı yüklenemedi, internet bağlantını kontrol et.' : 'Rapor hazırlanamadı.'); }
+  if (btn){ btn.disabled = false; btn.textContent = 'Detaylı rapor (Excel)'; }
+}
+function buildReport(X){
+  const C = {ink: 'FF10232B', petrol: 'FF1F3A45', teal: 'FF1F7A6F', soft: 'FFEAF2F2', zebra: 'FFF6F9F9', line: 'FFD5DEE0', muted: 'FF5D6E74',
+    good: 'FFD9EFE9', goodT: 'FF1F7A6F', warn: 'FFFBE9D2', warnT: 'FFA8651A', bad: 'FFFBE0DD', badT: 'FFB8352A', gray: 'FFF0F2F3'};
+  const MONEY = '#,##0.00 "TL"', INT = '#,##0', PCT = '0%';
+  const wb = new X.Workbook(); wb.creator = 'Ustatahir Konutları'; wb.created = new Date(); wb.calcProperties.fullCalcOnLoad = true;
+  const site = (S.settings && S.settings.siteName) || 'Ustatahir Konutları', d0 = new Date();
+  const today = d0.getDate() + ' ' + AY[d0.getMonth()] + ' ' + d0.getFullYear();
+  const t = totals(), ex = expItems(), md = monthsDue(S.year), units = unitList().slice().sort((a, b) => a.blok.localeCompare(b.blok) || Number(a.no) - Number(b.no));
+  const thin = {style: 'thin', color: {argb: C.line}};
+  const fill = c => ({type: 'pattern', pattern: 'solid', fgColor: {argb: c}});
+  const sheet = (name, cols, landscape) => { const ws = wb.addWorksheet(name, {properties: {tabColor: {argb: C.petrol}}, pageSetup: {paperSize: 9, orientation: landscape ? 'landscape' : 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0}, views: [{showGridLines: false}]});
+    ws.columns = cols.map(c => ({width: c})); return ws; };
+  const title = (ws, text, sub, span) => {
+    ws.mergeCells(1, 1, 1, span); const a = ws.getCell(1, 1); a.value = text; a.font = {name: 'Calibri', size: 16, bold: true, color: {argb: 'FFFFFFFF'}}; a.fill = fill(C.petrol); a.alignment = {vertical: 'middle', indent: 1}; ws.getRow(1).height = 30;
+    ws.mergeCells(2, 1, 2, span); const b = ws.getCell(2, 1); b.value = sub; b.font = {size: 10, color: {argb: C.muted}, italic: true}; b.alignment = {indent: 1}; ws.getRow(2).height = 18;
+  };
+  const header = (ws, r, labels) => { const row = ws.getRow(r); labels.forEach((l, i) => { const c = row.getCell(i + 1); c.value = l; c.font = {bold: true, color: {argb: 'FFFFFFFF'}, size: 10}; c.fill = fill(C.teal); c.alignment = {vertical: 'middle', horizontal: 'center', wrapText: true}; c.border = {top: thin, bottom: thin, left: thin, right: thin}; }); row.height = 30; };
+  const body = (ws, r, vals, fmts, zebra) => { const row = ws.getRow(r); vals.forEach((v, i) => { const c = row.getCell(i + 1); c.value = v; if (fmts && fmts[i]) c.numFmt = fmts[i]; c.border = {bottom: thin}; c.font = {size: 10, color: {argb: C.ink}}; if (zebra) c.fill = fill(C.zebra); c.alignment = {vertical: 'middle', wrapText: typeof v === 'string' && v.length > 28}; }); return row; };
+  const totalRow = (ws, r, vals, fmts) => { const row = body(ws, r, vals, fmts); row.eachCell(c => { c.font = {bold: true, size: 10, color: {argb: C.ink}}; c.fill = fill(C.soft); c.border = {top: {style: 'medium', color: {argb: C.teal}}, bottom: thin}; }); return row; };
+  const section = (ws, r, text, span) => { ws.mergeCells(r, 1, r, span); const c = ws.getCell(r, 1); c.value = text; c.font = {bold: true, size: 12, color: {argb: C.petrol}}; c.border = {bottom: {style: 'medium', color: {argb: C.petrol}}}; ws.getRow(r).height = 22; };
+  // formüller sonuçlarıyla birlikte yazılır: Excel yeniden hesaplar, önizleme araçları da sonucu gösterir
+  let ws = null;
+  const val = c => { const v = c.value; return typeof v === 'number' ? v : (v && typeof v.result === 'number' ? v.result : 0); };
+  const sum = (col, a, b) => { let x = 0; for (let i = a; i <= b; i++) x += val(ws.getCell(col + i)); return {formula: `SUM(${col}${a}:${col}${b})`, result: Math.round(x * 100) / 100}; };
+  const P = k => (typeof person === 'function' ? person(k) : {}) || {};
+  const ownerOf = k => { const p = P(k), u = S.units[k] || {}; return p.malikAd || u.malik || ''; };
+  const residentOf = k => { const p = P(k), u = S.units[k] || {}; const st = p.durum || (u.kiraci ? 'kiraci' : ''); return st === 'kiraci' ? (p.kiraciAd || u.oturan || '') : (st === 'bos' ? 'Boş' : (u.oturan || '')); };
+  const stateOf = k => { const p = P(k), u = S.units[k] || {}; const st = p.durum || (u.kiraci ? 'kiraci' : (u.malik ? 'malik' : '')); return {malik: 'Ev sahibi oturuyor', kiraci: 'Kiracı', bos: 'Boş'}[st] || '—'; };
+  const telOf = k => { const p = P(k), u = S.units[k] || {}; return (p.durum === 'kiraci' ? p.kiraciTel : p.malikTel) || u.tel || ''; };
+  const lastPay = k => { const ds = items(k).filter(i => i.type === 'odeme' && i.date).map(i => i.date).sort(); return ds.length ? ds[ds.length - 1] : ''; };
+  const dt = iso => iso ? new Date(iso + 'T12:00:00') : null;
+
+  /* 1) ÖZET */
+  ws = sheet('Özet', [34, 18, 16, 16, 16, 14, 16]);
+  title(ws, site + ' · ' + S.year + ' Aidat Raporu', 'Rapor tarihi: ' + today + ' · Vadesi gelen ay: ' + md + ' (' + AY[0] + '–' + AY[Math.max(0, md - 1)] + ') · Aylık aidat: ' + TL(yc(S.year).aidat), 7);
+  let r = 4; section(ws, r, 'Genel durum', 7); r++;
+  const rate = t.due > 0 ? t.paid / t.due : 1;
+  const kpi = [
+    ['Daire sayısı', t.n, INT], ['Aylık aidat (daire başı)', Number(yc(S.year).aidat || 0), MONEY], ['Yıllık beklenen aidat (tüm site)', t.annual, MONEY],
+    ['Bugüne kadar beklenen (vadesi gelen)', t.due, MONEY], ['Tahsil edilen', t.paid, MONEY], ['Tahsilat oranı', rate, PCT],
+    ['Gecikmiş alacak', t.overdue, MONEY], ['Borcu olan daire', t.n - t.good, INT], ['  · 3 ay ve üzeri geciken', t.bad, INT], ['Borcu olmayan daire', t.good, INT],
+    ['Toplam gider (' + S.year + ')', t.gider, MONEY], ['Gelir − gider', t.paid - t.gider, MONEY],
+    ['Kasa (nakit) bakiyesi', t.kasa, MONEY], ['Banka bakiyesi', t.banka, MONEY], ['Kasa + banka', t.kasa + t.banka, MONEY]];
+  kpi.forEach(([l, v, f], i) => { const row = ws.getRow(r); const a = row.getCell(1), b = row.getCell(2); a.value = l; a.font = {size: 10.5, color: {argb: C.muted}}; b.value = v; b.numFmt = f; b.font = {size: 11, bold: true, color: {argb: l.startsWith('Gecikmiş') || (l.includes('bakiyesi') && v < 0) ? C.badT : C.ink}}; b.alignment = {horizontal: 'right'};
+    [a, b].forEach(c => { c.border = {bottom: thin}; if (i % 2) c.fill = fill(C.zebra); }); r++; });
+  if (t.belirsiz > 0) { ws.getCell(r, 1).value = 'Not: ' + TL(t.belirsiz) + ' tutarındaki tahsilatın ödeme şekli (nakit/havale) girilmemiş.'; ws.getCell(r, 1).font = {italic: true, size: 9, color: {argb: C.warnT}}; ws.mergeCells(r, 1, r, 7); r++; }
+  r++; section(ws, r, 'Blok bazında tahsilat', 7); r++;
+  header(ws, r, ['Blok', 'Daire', 'Beklenen (bugüne kadar)', 'Tahsil edilen', 'Oran', 'Gecikmiş alacak', 'Borçlu daire']); const b0 = r + 1; r++;
+  Object.keys(t.byBlok).sort().forEach((b, i) => { const x = t.byBlok[b]; const row = body(ws, r, [b + ' Blok', x.n, x.due, x.paid, x.due > 0 ? x.paid / x.due : 1, x.overdue, x.late], [null, INT, MONEY, MONEY, PCT, MONEY, INT], i % 2);
+    const rc = row.getCell(5), q = x.due > 0 ? x.paid / x.due : 1; rc.fill = fill(q >= .95 ? C.good : q >= .75 ? C.warn : C.bad); rc.font = {bold: true, size: 10, color: {argb: q >= .95 ? C.goodT : q >= .75 ? C.warnT : C.badT}}; r++; });
+  totalRow(ws, r, ['Toplam', sum('B', b0, r - 1), sum('C', b0, r - 1), sum('D', b0, r - 1), {formula: `IF(C${r}>0,D${r}/C${r},1)`, result: t.due > 0 ? t.paid / t.due : 1}, sum('F', b0, r - 1), sum('G', b0, r - 1)], [null, INT, MONEY, MONEY, PCT, MONEY, INT]); r += 2;
+  section(ws, r, 'Gider kalemleri', 7); r++;
+  header(ws, r, ['Kategori', 'Kayıt', 'Tutar', 'Pay']); const g0 = r + 1; r++;
+  const cat = {}; ex.forEach(e => { if (e.category === 'Borç Geri Ödemesi') return; const k = e.category || 'Diğer'; (cat[k] = cat[k] || {n: 0, a: 0}); cat[k].n++; cat[k].a += e.amount; });
+  Object.entries(cat).sort((a, b) => b[1].a - a[1].a).forEach(([k, v], i) => { body(ws, r, [k, v.n, v.a, t.gider > 0 ? v.a / t.gider : 0], [null, INT, MONEY, PCT], i % 2); r++; });
+  totalRow(ws, r, ['Toplam', sum('B', g0, r - 1), sum('C', g0, r - 1), 1], [null, INT, MONEY, PCT]);
+  ws.getColumn(1).alignment = {indent: 1};
+
+  /* 2) DAİRELER */
+  const mHead = AYK.slice();
+  ws = sheet('Daireler', [9, 6, 5, 22, 20, 15, 15, 11, 12, 11, 12, 12, 12, 8, 11, 13, 20, 11].concat(mHead.map(() => 6)), true);
+  const dCols = ['Daire', 'Blok', 'No', 'Ev sahibi', 'Oturan', 'Durum', 'Telefon', 'Aylık aidat', 'Yıllık aidat', 'Ek borç / indirim', 'Ödenen', 'Bugüne kadar beklenen', 'Gecikmiş borç', 'Geride (ay)', 'Gecikme tazminatı', 'Ödeme durumu', 'Takip aşaması', 'Son ödeme'].concat(mHead);
+  title(ws, 'Daire bazında aidat durumu · ' + S.year, today + ' itibarıyla. Ay sütunları: ✓ ödendi · ½ kısmen · ✗ gecikti · boş: henüz vadesi gelmedi.', dCols.length);
+  header(ws, 4, dCols); r = 5; const d0r = r;
+  units.forEach((u, i) => { const c = calc(u.kod), li = lateInfo(u.kod), fee = typeof lateFee === 'function' ? lateFee(u.kod) : 0;
+    const row = body(ws, r, [u.kod, u.blok, Number(u.no) || u.no, ownerOf(u.kod), residentOf(u.kod), stateOf(u.kod), telOf(u.kod), c.aidat, c.aidat * 12, c.extra, c.paid, Math.max(0, c.due), c.overdue, c.behind, fee, STATUS_TXT[c.status], li.step == null ? (c.overdue > 0 ? 'Yeni gecikme' : '') : STEP_TXT[li.step], dt(lastPay(u.kod))]
+      .concat(c.ms.map(m => m === 'p' ? '✓' : m === 'k' ? '½' : m === 'l' ? '✗' : '')), [null, null, null, null, null, null, null, MONEY, MONEY, MONEY, MONEY, MONEY, MONEY, INT, MONEY, null, null, 'dd.mm.yyyy'], i % 2);
+    const st = row.getCell(16); st.fill = fill(c.status === 'good' ? C.good : c.status === 'warn' ? C.warn : C.bad); st.font = {bold: true, size: 10, color: {argb: c.status === 'good' ? C.goodT : c.status === 'warn' ? C.warnT : C.badT}};
+    if (c.overdue > 0) row.getCell(13).font = {bold: true, size: 10, color: {argb: C.badT}};
+    c.ms.forEach((m, j) => { const cell = row.getCell(19 + j); cell.alignment = {horizontal: 'center', vertical: 'middle'}; cell.font = {bold: true, size: 10, color: {argb: m === 'p' ? C.goodT : m === 'k' ? C.warnT : m === 'l' ? C.badT : C.muted}}; cell.fill = fill(m === 'p' ? C.good : m === 'k' ? C.warn : m === 'l' ? C.bad : C.gray); cell.border = {top: {style: 'thin', color: {argb: 'FFFFFFFF'}}, bottom: {style: 'thin', color: {argb: 'FFFFFFFF'}}, left: {style: 'thin', color: {argb: 'FFFFFFFF'}}, right: {style: 'thin', color: {argb: 'FFFFFFFF'}}}; });
+    r++; });
+  totalRow(ws, r, ['Toplam', '', '', units.length + ' daire', '', '', '', '', sum('I', d0r, r - 1), sum('J', d0r, r - 1), sum('K', d0r, r - 1), sum('L', d0r, r - 1), sum('M', d0r, r - 1), '', sum('O', d0r, r - 1)], [null, null, null, null, null, null, null, null, MONEY, MONEY, MONEY, MONEY, MONEY, null, MONEY]);
+  ws.views = [{state: 'frozen', xSplit: 1, ySplit: 4, showGridLines: false}]; ws.autoFilter = {from: {row: 4, column: 1}, to: {row: r - 1, column: dCols.length}};
+
+  /* 3) GECİKENLER */
+  ws = sheet('Gecikenler', [9, 22, 20, 15, 13, 9, 14, 10, 13, 22, 24, 12], true);
+  const late = units.map(u => ({u, c: calc(u.kod), li: lateInfo(u.kod)})).filter(x => x.c.overdue > 0).sort((a, b) => b.c.overdue - a.c.overdue);
+  title(ws, 'Gecikmiş aidatlar · ' + late.length + ' daire · ' + TL(t.overdue), 'En çok borcu olandan aza sıralı. Gecikme günü, ödenmemiş ilk ayın son ödeme gününden (ayın ' + dueDay() + "'u) itibaren sayılır.", 12);
+  header(ws, 4, ['Daire', 'Ev sahibi', 'Oturan', 'Telefon', 'Gecikmiş borç', 'Geride (ay)', 'İlk ödenmemiş ay', 'Gecikme (gün)', 'Gecikme tazminatı', 'Takip aşaması', 'Son takip kaydı', 'Son ödeme']); r = 5; const l0 = r;
+  late.forEach((x, i) => { const k = x.u.kod, net = Math.max(0, x.c.paid - x.c.extra), first = x.c.aidat > 0 ? Math.min(11, Math.floor(net / x.c.aidat + 1e-9)) : 0, lt = lastTakip(k);
+    const row = body(ws, r, [k, ownerOf(k), residentOf(k), telOf(k), x.c.overdue, x.c.behind, AY[first], x.li.days, typeof lateFee === 'function' ? lateFee(k) : 0, x.li.step == null ? 'Yeni gecikme' : STEP_TXT[x.li.step], lt ? fmtDate(lt.date) + (lt.stage != null && STEP_TXT[lt.stage] ? ' · ' + STEP_TXT[lt.stage] : '') : 'Kayıt yok', dt(lastPay(k))],
+      [null, null, null, null, MONEY, INT, null, INT, MONEY, null, null, 'dd.mm.yyyy'], i % 2);
+    row.getCell(5).font = {bold: true, size: 10, color: {argb: C.badT}}; const s5 = row.getCell(10); s5.fill = fill(x.li.step >= 2 ? C.bad : C.warn); r++; });
+  if (!late.length) { ws.getCell(5, 1).value = 'Gecikmiş aidat yok.'; r = 6; }
+  else totalRow(ws, r, ['Toplam', late.length + ' daire', '', '', sum('E', l0, r - 1), '', '', '', sum('I', l0, r - 1)], [null, null, null, null, MONEY, null, null, null, MONEY]);
+  ws.views = [{state: 'frozen', ySplit: 4, showGridLines: false}]; if (late.length) ws.autoFilter = {from: {row: 4, column: 1}, to: {row: r - 1, column: 12}};
+
+  /* 4) TAHSİLAT HAREKETLERİ */
+  ws = sheet('Tahsilatlar', [11, 9, 22, 12, 30, 13, 13, 13, 11, 12, 30], true);
+  const mv = []; units.forEach(u => items(u.kod).forEach(it => mv.push({k: u.kod, it})));
+  mv.sort((a, b) => (a.it.date || '9999').localeCompare(b.it.date || '9999') || a.k.localeCompare(b.k));
+  title(ws, 'Tahsilat ve borç hareketleri · ' + S.year, mv.length + ' kayıt, tarihe göre sıralı. Tarihi girilmemiş kayıtlar en sonda.', 11);
+  header(ws, 4, ['Tarih', 'Daire', 'Ev sahibi', 'Tür', 'Açıklama', 'Ödeme', 'Ek borç', 'İndirim', 'Ödeme şekli', 'Makbuz no', 'Not']); r = 5; const m0 = r;
+  const TT = {odeme: 'Ödeme', borc: 'Ek borç', indirim: 'İndirim'};
+  mv.forEach((x, i) => { const it = x.it; body(ws, r, [dt(it.date) || 'tarihsiz', x.k, ownerOf(x.k), TT[it.type] || it.type, it.desc || '', it.type === 'odeme' ? it.amount : null, it.type === 'borc' ? it.amount : null, it.type === 'indirim' ? it.amount : null, it.type === 'odeme' ? (it.method || 'girilmemiş') : '', it.receiptNo || '', it.note || ''], ['dd.mm.yyyy', null, null, null, null, MONEY, MONEY, MONEY], i % 2); r++; });
+  totalRow(ws, r, ['Toplam', '', '', '', '', sum('F', m0, r - 1), sum('G', m0, r - 1), sum('H', m0, r - 1)], [null, null, null, null, null, MONEY, MONEY, MONEY]);
+  ws.views = [{state: 'frozen', ySplit: 4, showGridLines: false}]; ws.autoFilter = {from: {row: 4, column: 1}, to: {row: r - 1, column: 11}};
+
+  /* 5) GİDERLER */
+  ws = sheet('Giderler', [11, 22, 36, 14, 12, 34]);
+  const exs = ex.slice().sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
+  title(ws, 'Giderler · ' + S.year, exs.length + ' kayıt, tarihe göre sıralı. "Borç Geri Ödemesi" kalemleri toplam gidere katılmaz.', 6);
+  header(ws, 4, ['Tarih', 'Kategori', 'Açıklama', 'Tutar', 'Ödeme şekli', 'Not']); r = 5; const e0 = r;
+  exs.forEach((e, i) => { body(ws, r, [dt(e.date) || 'tarihsiz', e.category || '', e.item || '', e.amount, e.method || '', e.note || ''], ['dd.mm.yyyy', null, null, MONEY], i % 2); r++; });
+  totalRow(ws, r, ['Toplam', exs.length + ' kayıt', '', sum('D', e0, r - 1)], [null, null, null, MONEY]);
+  ws.views = [{state: 'frozen', ySplit: 4, showGridLines: false}]; ws.autoFilter = {from: {row: 4, column: 1}, to: {row: r - 1, column: 6}};
+
+  /* 6) AYLIK GELİR-GİDER */
+  ws = sheet('Aylık', [14, 16, 16, 16, 16, 18]);
+  title(ws, 'Aylık gelir ve gider · ' + S.year, 'Tahsilatlar ödemenin yapıldığı aya göre sayılır. "Aidatı tam ödeyen" o ayın aidatı kapanmış daire sayısıdır.', 6);
+  header(ws, 4, ['Ay', 'Tahsilat', 'Gider', 'Fark', 'Kümülatif fark', 'Aidatı tam ödeyen daire']); r = 5; const a0 = r;
+  const inc = Array(12).fill(0), out = Array(12).fill(0); let incU = 0, outU = 0;
+  mv.forEach(x => { if (x.it.type !== 'odeme') return; const m = x.it.date && x.it.date.startsWith(String(S.year)) ? Number(x.it.date.slice(5, 7)) - 1 : -1; if (m >= 0) inc[m] += x.it.amount; else incU += x.it.amount; });
+  ex.forEach(e => { if (e.category === 'Borç Geri Ödemesi') return; const m = e.date && e.date.startsWith(String(S.year)) ? Number(e.date.slice(5, 7)) - 1 : -1; if (m >= 0) out[m] += e.amount; else outU += e.amount; });
+  let cum = 0; for (let m = 0; m < 12; m++) { cum += inc[m] - out[m]; const row = body(ws, r, [AY[m], inc[m], out[m], {formula: `B${r}-C${r}`, result: inc[m] - out[m]}, {formula: m === 0 ? `D${r}` : `E${r - 1}+D${r}`, result: cum}, t.monthPaid[m] + ' / ' + t.n], [null, MONEY, MONEY, MONEY, MONEY], m % 2); if (m >= md) row.eachCell(c => { c.font = {size: 10, color: {argb: C.muted}}; }); r++; }
+  if (incU || outU) { cum += incU - outU; body(ws, r, ['Tarihsiz', incU, outU, {formula: `B${r}-C${r}`, result: incU - outU}, {formula: `E${r - 1}+D${r}`, result: cum}, ''], [null, MONEY, MONEY, MONEY, MONEY]); r++; }
+  { const sb = sum('B', a0, r - 1), sc = sum('C', a0, r - 1); totalRow(ws, r, ['Toplam', sb, sc, {formula: `B${r}-C${r}`, result: sb.result - sc.result}, '', ''], [null, MONEY, MONEY, MONEY]); }
+  ws.getCell(r + 2, 1).value = 'Tarihsiz tahsilatlar aidat listesinden aktarılan, ödeme tarihi girilmemiş kayıtlardır.'; ws.getCell(r + 2, 1).font = {italic: true, size: 9, color: {argb: C.muted}};
+
+  /* 7) KASA VE BANKA */
+  ws = sheet('Kasa ve Banka', [40, 18, 18]);
+  const y = yc(S.year), gN = ex.filter(e => e.method === 'Nakit').reduce((a, e) => a + e.amount, 0), gH = ex.filter(e => e.method === 'Havale').reduce((a, e) => a + e.amount, 0);
+  title(ws, 'Kasa ve banka · ' + S.year, today + ' itibarıyla. Sayım yapılmışsa bakiye son sayımdan itibaren hesaplanır.', 3);
+  header(ws, 4, ['Kalem', 'Kasa (nakit)', 'Banka']); r = 5;
+  [['Yıl başı devir', Number(y.openCash || 0), Number(y.openBank || 0)], ['Tahsilat (yıl boyu)', t.nakit, t.havale], ['Gider (yıl boyu)', -gN, -gH], ['Hesaplanan bakiye (sayım hariç)', t.kasaHesap, t.bankaHesap]]
+    .forEach((x, i) => { body(ws, r, x, [null, MONEY, MONEY], i % 2); r++; });
+  const lk = typeof lastCount === 'function' ? lastCount('kasa') : null, lb = typeof lastCount === 'function' ? lastCount('banka') : null;
+  body(ws, r, ['Son sayım', lk ? fmtDate(lk.date) + ' · ' + TL(lk.actual) : '—', lb ? fmtDate(lb.date) + ' · ' + TL(lb.actual) : '—'], null, 0); r++;
+  totalRow(ws, r, ['Güncel bakiye', t.kasa, t.banka], [null, MONEY, MONEY]); r++;
+  totalRow(ws, r, ['Kasa + banka', t.kasa + t.banka, ''], [null, MONEY]); r += 2;
+  if (t.mahsup) { body(ws, r, ['Mahsup edilen tahsilat (masraftan düşülen)', t.mahsup, ''], [null, MONEY]); r++; }
+  if (t.belirsiz) { const row = body(ws, r, ['Ödeme şekli girilmemiş tahsilat (bakiyelere dahil değil)', t.belirsiz, ''], [null, MONEY]); row.getCell(2).font = {bold: true, size: 10, color: {argb: C.warnT}}; r++; }
+  const cs = typeof counts === 'function' ? counts() : [];
+  if (cs.length) { r++; section(ws, r, 'Sayım geçmişi', 3); r++; header(ws, r, ['Tarih · not', 'Sayılan tutar', 'Fark']); r++;
+    cs.forEach((c, i) => { body(ws, r, [fmtDate(c.date) + ' · ' + (c.acc === 'kasa' ? 'Kasa' : 'Banka') + (c.note ? ' · ' + c.note : ''), c.actual, c.diff || 0], [null, MONEY, MONEY], i % 2); r++; }); }
+  wb.views = [{activeTab: 0}];
+  return wb;
 }
 /* ---------- data ---------- */
 function setYear(y){
