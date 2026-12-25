@@ -3416,9 +3416,11 @@ function buildBudgetXlsx(X){
     ['collect', 'Beklenen tahsilat oranı', Number(b.collect) / 100, PCT, 'Aidatını ödemeyenler hesaba katılır'],
     ['units', 'Aidat ödeyen daire sayısı', c.payers, '0', ''], ['round', 'Aidat yuvarlama (TL)', Number(b.round) || 1, '0', 'Aidat bu tutarın katına yukarı yuvarlanır']];
   asm.forEach(([k, l, v, f, n]) => { cell(ws, r, 1, l); input(cell(ws, r, 2, v, f, {align: 'right'})); cell(ws, r, 3, n, null, {font: {size: 9.5, color: {argb: C.muted}}}); A[k] = 'B' + r; r++; });
-  const exList = (b.extras || []).filter(x => Number(x.amount) > 0 || x.name), nE = Math.max(exList.length, 1);
-  const n = c.rows.length, bStart = 5, bEnd = bStart + n - 1, eHead = bEnd + 2, eStart = eHead + 1, eEnd = eStart + nE - 1; // Bütçe sayfasındaki satırlar
-  cell(ws, r, 1, 'Öngörülen ek giderler (' + T + ' fiyatlarıyla)'); cell(ws, r, 2, F(`SUM('${T} Bütçe'!E${eStart}:E${eEnd})`, c.extra), MONEY, {align: 'right', font: {bold: true}}); cell(ws, r, 3, exList.length + ' kalem · ayrıntısı ve tutarları "' + T + ' Bütçe" sayfasında', null, {font: {size: 9.5, color: {argb: C.muted}}}); A.extra = 'B' + r; r++;
+  // Excel'de doldurulabilsin diye kalemlerin ve ek giderlerin altına formüllü boş satırlar bırakılır
+  const BLANK_ITEMS = 5, BLANK_EXTRAS = 10;
+  const exList = (b.extras || []).filter(x => Number(x.amount) > 0 || x.name), nE = exList.length + BLANK_EXTRAS;
+  const n = c.rows.length, bStart = 5, bEnd = bStart + n + BLANK_ITEMS - 1, eHead = bEnd + 2, eStart = eHead + 1, eEnd = eStart + nE - 1; // Bütçe sayfasındaki satırlar
+  cell(ws, r, 1, 'Öngörülen ek giderler (' + T + ' fiyatlarıyla)'); cell(ws, r, 2, F(`SUM('${T} Bütçe'!E${eStart}:E${eEnd})`, c.extra), MONEY, {align: 'right', font: {bold: true}}); cell(ws, r, 3, F(`COUNT('${T} Bütçe'!E${eStart}:E${eEnd})&" kalem · tutarları ve boş satırlar ""${T} Bütçe"" sayfasında"`, exList.filter(x => Number(x.amount) > 0).length + ' kalem · tutarları ve boş satırlar "' + T + ' Bütçe" sayfasında'), null, {font: {size: 9.5, color: {argb: C.muted}}}); A.extra = 'B' + r; r++;
   r++; ws.mergeCells(r, 1, r, 3); ws.getCell(r, 1).value = 'Sonuç'; ws.getCell(r, 1).font = {bold: true, size: 12, color: {argb: C.petrol}}; ws.getCell(r, 1).border = {bottom: {style: 'medium', color: {argb: C.petrol}}}; r++;
   const resRows = [
     ['base', Y + ' bazında yıllık gider (kayıtlar)', F(`SUM('${T} Bütçe'!B${bStart}:B${bEnd})`, c.base), MONEY],
@@ -3450,13 +3452,22 @@ function buildBudgetXlsx(X){
     cell(wsB, rr, 5, F(`ROUND(B${rr}*(1+IF(D${rr}<>"",D${rr},IF(C${rr}="Evet",${SA(A.wage)},${SA(A.infl)}))),0)`, next), MONEY, {align: 'right', font: {bold: true}, fill: z});
     cell(wsB, rr, 6, F(`IF('Özet'!${A.sub}>0,E${rr}/'Özet'!${A.sub},0)`, c.sub > 0 ? next / c.sub : 0), PCT, {align: 'right', fill: z});
     cell(wsB, rr, 7, it.note || '', null, {font: {size: 9, color: {argb: C.muted}}, fill: z}); });
+  // yeni kalem için boş satırlar: ad, tutar, maaş (Evet/Hayır) ve özel oran doldurulunca formüller çalışır
+  for (let i = 0; i < BLANK_ITEMS; i++) { const rr = bStart + n + i;
+    input(cell(wsB, rr, 1, null)); input(cell(wsB, rr, 2, null, MONEY, {align: 'right'}));
+    const mc = input(cell(wsB, rr, 3, 'Hayır', null, {align: 'center'})); mc.dataValidation = {type: 'list', allowBlank: false, formulae: ['"Evet,Hayır"']};
+    input(cell(wsB, rr, 4, null, PCT, {align: 'right'}));
+    cell(wsB, rr, 5, F(`IF(B${rr}="","",ROUND(B${rr}*(1+IF(D${rr}<>"",D${rr},IF(C${rr}="Evet",${SA(A.wage)},${SA(A.infl)}))),0))`, ''), MONEY, {align: 'right', font: {bold: true}});
+    cell(wsB, rr, 6, F(`IF(OR(E${rr}="",'Özet'!${A.sub}=0),"",E${rr}/'Özet'!${A.sub})`, ''), PCT, {align: 'right'});
+    cell(wsB, rr, 7, i === 0 ? '← yeni kalem eklemek için sarı hücreleri doldur' : '', null, {font: {size: 9, italic: true, color: {argb: C.muted}}}); }
+  for (let rr = bStart; rr <= bEnd; rr++) { const mc = wsB.getCell(rr, 3); if (!mc.dataValidation) mc.dataValidation = {type: 'list', allowBlank: false, formulae: ['"Evet,Hayır"']}; }
   // öngörülen ek giderler: ayrı bölüm, tutarlar sarı (değiştirilebilir)
   { const hc = wsB.getCell(eHead, 1); wsB.mergeCells(eHead, 1, eHead, 7); hc.value = 'Öngörülen ek giderler (' + T + ' fiyatlarıyla, enflasyon eklenmez)'; hc.font = {bold: true, size: 11, color: {argb: C.petrol}}; hc.fill = fill(C.input); hc.border = {bottom: {style: 'medium', color: {argb: C.inputB}}}; }
-  (exList.length ? exList : [{name: '(ek gider yok)', amount: 0, note: ''}]).forEach((x, i) => { const rr = eStart + i;
-    cell(wsB, rr, 1, x.name || 'Ek gider'); cell(wsB, rr, 2, '—', null, {align: 'right'}); cell(wsB, rr, 3, ''); cell(wsB, rr, 4, '');
-    input(cell(wsB, rr, 5, Number(x.amount) || 0, MONEY, {align: 'right'}));
-    cell(wsB, rr, 6, F(`IF('Özet'!${A.sub}>0,E${rr}/'Özet'!${A.sub},0)`, c.sub > 0 ? (Number(x.amount) || 0) / c.sub : 0), PCT, {align: 'right'});
-    cell(wsB, rr, 7, x.note || '', null, {font: {size: 9, color: {argb: C.muted}}}); });
+  exList.concat(Array.from({length: BLANK_EXTRAS}, () => null)).forEach((x, i) => { const rr = eStart + i, amt = x ? Number(x.amount) || 0 : null;
+    input(cell(wsB, rr, 1, x ? (x.name || 'Ek gider') : null)); cell(wsB, rr, 2, '—', null, {align: 'right', font: {color: {argb: C.muted}}}); cell(wsB, rr, 3, ''); cell(wsB, rr, 4, '');
+    input(cell(wsB, rr, 5, amt, MONEY, {align: 'right'}));
+    cell(wsB, rr, 6, F(`IF(OR(E${rr}="",'Özet'!${A.sub}=0),"",E${rr}/'Özet'!${A.sub})`, x && c.sub > 0 ? amt / c.sub : ''), PCT, {align: 'right'});
+    const nc = input(cell(wsB, rr, 7, x ? (x.note || '') : (i === exList.length ? '← yeni ek gider: adını ve tutarını yaz' : null), null, {font: {size: 9, color: {argb: C.muted}}})); if (!x) nc.font = {size: 9, italic: true, color: {argb: C.muted}}; });
   let rb = eEnd + 1;
   [['Ara toplam', F(`SUM(B${bStart}:B${bEnd})`, c.base), F(`SUM(E${bStart}:E${bEnd})+SUM(E${eStart}:E${eEnd})`, c.sub)], ['Yedek akçe', null, F(`'Özet'!${A.res}`, c.reserve)], ['Toplam ihtiyaç', null, F(`'Özet'!${A.total}`, c.total)]].forEach(([l, v1, v2], i) => {
     const o = {font: {bold: true}, fill: C.soft}; cell(wsB, rb, 1, l, null, o); cell(wsB, rb, 2, v1, MONEY, Object.assign({align: 'right'}, o)); cell(wsB, rb, 3, '', null, o); cell(wsB, rb, 4, '', null, o); cell(wsB, rb, 5, v2, MONEY, Object.assign({align: 'right'}, o)); cell(wsB, rb, 6, '', null, o); cell(wsB, rb, 7, '', null, o);
@@ -3475,7 +3486,7 @@ function buildBudgetXlsx(X){
   wsS.getCell('H4').value = 'Hesap yardımcıları'; wsS.getCell('H4').font = {size: 9, color: {argb: C.muted}};
   wsS.getCell('H5').value = 'Enflasyona bağlı kalemler (' + Y + ')'; wsS.getCell('I5').value = F(`SUMPRODUCT(('${T} Bütçe'!D${bStart}:D${bEnd}="")*('${T} Bütçe'!C${bStart}:C${bEnd}="Hayır")*'${T} Bütçe'!B${bStart}:B${bEnd})`, inflBase);
   wsS.getCell('H6').value = 'Maaşa bağlı kalemler (' + Y + ')'; wsS.getCell('I6').value = F(`SUMPRODUCT(('${T} Bütçe'!D${bStart}:D${bEnd}="")*('${T} Bütçe'!C${bStart}:C${bEnd}="Evet")*'${T} Bütçe'!B${bStart}:B${bEnd})`, wageSum);
-  wsS.getCell('H7').value = 'Özel oranlı kalemler (' + T + ')'; wsS.getCell('I7').value = F(`SUMPRODUCT(('${T} Bütçe'!D${bStart}:D${bEnd}<>"")*'${T} Bütçe'!E${bStart}:E${bEnd})`, fixSum);
+  wsS.getCell('H7').value = 'Özel oranlı kalemler (' + T + ')'; wsS.getCell('I7').value = F(`SUMIFS('${T} Bütçe'!E${bStart}:E${bEnd},'${T} Bütçe'!D${bStart}:D${bEnd},"<>")`, fixSum);
   ['I5', 'I6', 'I7'].forEach(a => { wsS.getCell(a).numFmt = MONEY; wsS.getCell(a).font = {size: 9, color: {argb: C.muted}}; }); ['H5', 'H6', 'H7'].forEach(a => { wsS.getCell(a).font = {size: 9, color: {argb: C.muted}}; });
   wsS.getColumn(8).width = 30; wsS.getColumn(9).width = 14;
   infls.forEach((inf, i) => { const rr = 5 + i; const lab = cell(wsS, rr, 1, inf, '"Enflasyon %"0', {font: {bold: true}, fill: i % 2 ? C.zebra : null}); lab.numFmt = '"%"0'; lab.value = Math.round(inf * 100);
