@@ -529,6 +529,30 @@ body.loginbg .credit img.ld{display:none}
 .pcard-h b{font-size:16px}
 .pcard .actions{margin-top:8px}
 .psec{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:6px 0 -2px}
+/* ---- bütçe ---- */
+.bud-hero{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media (min-width:760px){.bud-hero{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}}
+.bud-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (min-width:900px){.bud-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.pct{display:flex;align-items:center;gap:6px}.pct input{flex:1;min-width:0}.pct span{color:var(--muted);font-weight:600}
+.bud-tbl input{width:100%;min-width:0;font:inherit;font-size:14px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.bud-tbl td{vertical-align:top}.bud-tbl input.num{text-align:right;min-width:90px}.bud-tbl input.rate{min-width:60px;max-width:80px}
+.bud-tbl .wg{display:flex;gap:4px;align-items:center;justify-content:flex-end;font-size:11px;color:var(--muted);margin-top:4px;white-space:nowrap}
+.bud-tbl tfoot td{border-top:2px solid var(--line)}
+.scen{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media (max-width:520px){.scen{grid-template-columns:minmax(0,1fr)}}
+.scen-b{background:var(--surface-2);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:2px}
+.scen-b .l{font-size:11.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.scen-b b{font-family:var(--f-display);font-size:22px}.scen-b .s{font-size:12px;color:var(--muted)}
+/* ---- kurul ---- */
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.chip.att.var{background:var(--good-bg);color:var(--good);border-color:var(--good)}
+.chip.att.vekalet{background:var(--warn-bg);color:var(--warn);border-color:var(--warn)}
+.notice.warnbox{background:var(--warn-bg)}
+.karar{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.karar-h{display:flex;justify-content:space-between;align-items:center;gap:8px}
+/* mobil alt menü: 9 sekme kaydırılabilir */
+@media (max-width:899px){.tabs{display:flex!important;overflow-x:auto;scrollbar-width:none;gap:2px}.tabs::-webkit-scrollbar{display:none}.tabs .tab{flex:0 0 auto;min-width:64px}}
 </style>
 <style>body{margin:0}[hidden]{display:none!important}:root{padding-top:env(safe-area-inset-top,0px)}</style>
 </head>
@@ -544,6 +568,8 @@ body.loginbg .credit img.ld{display:none}
     <button class="tab" data-go="takip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/></svg>Takip</button>
     <button class="tab" data-go="gelen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 13h4l2 3h4l2-3h4"/><path d="M5 5h14l1 8v6H4v-6z"/></svg>Gelenler<span class="badge" id="gelenBadge" hidden></span></button>
     <button class="tab" data-go="giderler"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h10M4 18h7"/><path d="M18 14v6M15 17h6"/></svg>Giderler</button>
+    <button class="tab" data-go="butce"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Bütçe</button>
+    <button class="tab" data-go="kurul"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 21V9l8-5 8 5v12"/><path d="M9 21v-6h6v6M3 21h18"/></svg>Kurul</button>
     <button class="tab" data-go="ayarlar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ayarlar</button>
   </nav>
   <header class="topbar">
@@ -706,7 +732,7 @@ function expItems(){ const out = []; for (const d of Object.values(S.exps)) for 
 function setTabs(){
   const cur = S.view === 'daire' ? 'daireler' : S.view;
   document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-current', b.dataset.go === cur ? 'true':'false'));
-  $('#fab').hidden = !(S.got.u && S.got.s) || S.view === 'ayarlar' || S.view === 'daire' || S.view === 'gelen' || S.view === 'sakinler'; if ($('#fab').hidden) fabOpen(false);
+  $('#fab').hidden = !(S.got.u && S.got.s) || S.view === 'ayarlar' || S.view === 'daire' || S.view === 'gelen' || S.view === 'sakinler' || S.view === 'butce' || S.view === 'kurul'; if ($('#fab').hidden) fabOpen(false);
   const bc = inboxCount(), bg = $('#gelenBadge'); if (bg){ bg.hidden = !bc; bg.textContent = bc; }
 }
 function header(){
@@ -732,6 +758,8 @@ function render(){
   else if (S.view === 'gelen') { v.innerHTML = vGelen(); if (bankRows.length) drawBank(); }
   else if (S.view === 'ayarlar') v.innerHTML = vAyarlar();
   else if (S.view === 'sakinler') v.innerHTML = vSakinler();
+  else if (S.view === 'butce') v.innerHTML = vButce();
+  else if (S.view === 'kurul') { loadBudgets(); v.innerHTML = vKurul(); }
   scheduleSummary(); ensureReceipts();
 }
 
@@ -976,6 +1004,7 @@ function vGiderler(){
 }
 
 function vAyarlar(){
+  loadBudgets();
   const s = S.settings || {}; const y = yc(S.year); const ny = S.year + 1; const nyExists = !!(s.years && s.years[ny]);
   const t = totals();
   const carry = unitList().map(u=>({u, c:calc(u.kod)})).filter(x=>Math.abs(x.c.remaining)>0.01);
@@ -993,7 +1022,7 @@ function vAyarlar(){
   ${themeCard()}
   ${residentCard()}
   ${remindersCard()}
-  ${budgetCard()}
+  <section class="card" style="display:flex;flex-direction:column;gap:10px"><h2>Bütçe ve genel kurul</h2><p style="margin:0">Gelecek yılın gider tahmini ve önerilen aidat artık <b>Bütçe</b> sekmesinde; toplantı çağrısı, yoklama ve karar defteri <b>Kurul</b> sekmesinde.</p><div class="actions"><button class="btn" data-go="butce">Bütçeye git</button><button class="btn" data-go="kurul">Kurula git</button></div></section>
   <section class="card" style="display:flex;flex-direction:column;gap:12px">
     <h2>${S.year} yılı</h2>
     <div class="row2">
@@ -1019,7 +1048,7 @@ function vAyarlar(){
     ${nyExists ? `<div class="notice">${ny} yılı başlatıldı. Üstteki yıl seçiciden ${ny}'ye geçebilirsin.</div>` : `
     <p style="margin:0">Aralık sonunda kullan. ${S.year} yılında ödenmemiş borçlar ${ny}'ye <b>devreden borç</b>, fazla ödemeler <b>devreden alacak</b> olarak aktarılır. Kasa ve banka bakiyesi yeni yılın açılış bakiyesi olur.</p>
     <div class="notice num">${carry.filter(x=>x.c.remaining>0).length} daireden toplam <b>${TL(carryDebt)}</b> devreden borç · Kasa ${TL(t.kasa)} · Banka ${TL(t.banka)}</div>
-    <div class="field"><label for="nyAidat">${ny} aylık aidat (TL)</label><input id="nyAidat" inputmode="decimal" value="${esc(y.aidat)}"></div>
+    <div class="field"><label for="nyAidat">${ny} aylık aidat (TL)</label><input id="nyAidat" inputmode="decimal" value="${esc((S.budgets && S.budgets[ny] && S.budgets[ny].aidat) || y.aidat)}">${S.budgets && S.budgets[ny] ? `<span class="hint">Bütçeden önerilen ${ny} aidatı</span>` : ''}</div>
     <div class="actions"><button class="btn" data-act="newYear">${ny} yılını başlat</button></div>
     <div id="nyConfirm"></div>`}
   </section>
@@ -1890,6 +1919,7 @@ function residentExtrasHtml(kod){
   const polls = (R.polls || []).filter(p => p.open || p.showResults).sort((a, b) => b.createdAt - a.createdAt);
   const NST = {bekliyor: ['Yönetim onayı bekliyor', 'warn'], onaylandi: ['Onaylandı', 'good'], reddedildi: ['Onaylanmadı, yönetimle görüşün', 'bad']};
   return `
+  ${residentKurulHtml()}
   ${polls.length ? `<section class="card"><div class="sec-h"><h2>Anketler</h2><span class="sub">her daire bir oy</span></div>
     ${polls.map(p => { const v = R.votes && R.votes[p.id + '_' + kod]; return `<div class="poll"><b>${esc(p.title)}</b>${p.note ? `<div class="sub">${esc(p.note)}</div>` : ''}
       ${p.open ? `<div class="chips" style="margin-top:8px">${p.options.map((o, i) => `<button class="chip" data-act="vote" data-id="${esc(p.id)}" data-i="${i}" aria-pressed="${v && v.option === i}">${esc(o)}</button>`).join('')}</div><div class="sub" style="margin-top:6px">${v ? 'Oyunuz kaydedildi. Anket açıkken değiştirebilirsiniz.' : 'Seçeneğe dokunarak oy verin.'}</div>` : '<div class="sub">Anket kapandı.</div>'}
@@ -2059,6 +2089,14 @@ document.addEventListener('click', async ev => {
     case 'confirmNewYear': doNewYear(Number(t.dataset.aidat)); break;
     case 'xlsx': doXlsx(); break;
     case 'fullReport': fullReport(); break;
+    case 'bAdd': budgetDraft().items.push({id: uid(), name: 'Yeni kalem', base: 0, rate: null, wage: false, note: ''}); render(); break;
+    case 'bDel': { const b = budgetDraft(); b.items = b.items.filter(i => i.id !== t.dataset.id); render(); break; }
+    case 'bFill': { const b = budgetDraft(); b.items = budgetFromActuals(); render(); toast(S.year + ' giderlerinden dolduruldu'); break; }
+    case 'bSave': bSave(); break;
+    case 'bPdf': bPdf(); break;
+    case 'bToKurul': { if (!S.budgets[S.year + 1]) await bSave(); const pl = kurulList().find(m => m.status === 'plan'); S.view = 'kurul'; if (pl) { S.kurulId = pl.id; render(); window.scrollTo(0, 0); } else await kurulAction('kNew', t); break; }
+    case 'kNew': case 'kOpen': case 'kBack': case 'kDefterPdf': case 'kSaveInfo': case 'kCopy': case 'kWa': case 'kAnn': case 'kCallPdf': case 'kAtt': case 'kAddKarar': case 'kBudKarar': case 'kDelKarar': case 'kTutanak': case 'kAttList': case 'kDelete':
+      await kurulAction(a, t); break;
     case 'backup': doBackup(); break;
     case 'doRestore': doRestore(); break;
     case 'cancelRestore': restoreData=null; $('#restoreBox').innerHTML=''; break;
@@ -2076,6 +2114,13 @@ document.addEventListener('input', ev => {
   if (ev.target.id === 'pq'){ S.pq = ev.target.value; render(); const i = $('#pq'); if (i){ i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
 });
 document.addEventListener('change', ev => {
+  { const e = ev.target;
+    if (e.classList && e.classList.contains('bset')) { const b = budgetDraft(); const k = e.dataset.k; b[k] = k === 'note' ? e.value : (parseAmount(e.value) || 0); if (k !== 'note') render(); return; }
+    if (e.classList && e.classList.contains('bitem')) { const it = bItem(e.dataset.id); if (it) { const k = e.dataset.k; it[k] = k === 'name' ? e.value.trim() : (k === 'rate' ? (e.value.trim() === '' ? null : parseAmount(e.value)) : (parseAmount(e.value) || 0)); if (k !== 'name') it.note = k === 'base' ? '' : it.note; } render(); return; }
+    if (e.classList && e.classList.contains('bwage')) { const it = bItem(e.dataset.id); if (it) it.wage = e.checked; render(); return; }
+    if (e.classList && e.classList.contains('kprox')) { const m = kurulGet(S.kurulId); if (m) { const nm = kurulReadInfo(m); nm.proxies = Object.assign({}, m.proxies, {[e.dataset.kod]: e.value.trim()}); kurulSave(nm, 'Vekil kaydedildi'); } return; }
+    if (e.id === 'kStatus' || e.id === 'kShared') { const m = kurulGet(S.kurulId); if (m) kurulSave(kurulReadInfo(m), 'Kaydedildi'); return; }
+  }
   if (ev.target.id === 'bpOwner'){ bulkRead(); bulkPaySheet(); return; }
   if (ev.target.id === 'fUnit'){ readTxFields(); drawTx(); }
   if ((ev.target.id === 'restoreFile' || ev.target.id === 'restoreFile0') && ev.target.files[0]) onRestoreFile(ev.target.files[0]);
@@ -2981,6 +3026,334 @@ function buildReport(X){
   wb.views = [{activeTab: 0}];
   return wb;
 }
+
+/* =====================================================================
+   BÜTÇE: gider kalemleri + enflasyon / fiyat artışı varsayımları → gelecek yıl maliyeti ve aylık aidat
+   Kayıt yeri: exp/butce-YYYY (yalnızca yönetici okur; "year" alanı olmadığı için gider listelerine karışmaz)
+   ===================================================================== */
+const BDEF = {infl: 24, wage: 30, reserve: 10, collect: 95, round: 50};
+const WAGE_RX = /maaş|maas|personel|görevli|gorevli|ücret|ucret|sgk|kapıcı|kapici|temizlik/i;
+S.budgets = S.budgets || {};
+async function loadBudgets(force){
+  const ys = [S.year, S.year + 1];
+  if (!force && ys.every(y => y in S.budgets)) return;
+  for (const y of ys) { try { const d = await db.doc('exp/butce-' + y).get(); S.budgets[y] = d.exists ? d.data() : null; } catch(e){ S.budgets[y] = null; } }
+  if (S.view === 'butce' || S.view === 'ayarlar' || S.view === 'kurul') render();
+}
+function budgetDraft(){
+  const target = S.year + 1;
+  if (S.bDraft && S.bDraft.target === target) return S.bDraft;
+  const saved = S.budgets[target];
+  S.bDraft = saved ? JSON.parse(JSON.stringify(saved)) : Object.assign({target, base: S.year, items: [], note: ''}, BDEF);
+  S.bDraft.target = target; for (const k in BDEF) if (S.bDraft[k] == null) S.bDraft[k] = BDEF[k];
+  if (!saved) S.bDraft.items = budgetFromActuals();
+  return S.bDraft;
+}
+function budgetFromActuals(){
+  // bu yılın gerçekleşen giderleri, kategori bazında; yıl bitmediyse 12 aya tamamlanır
+  const ex = expItems().filter(e => e.category !== 'Borç Geri Ödemesi'), cat = {};
+  ex.forEach(e => { const k = e.category || 'Diğer'; cat[k] = (cat[k] || 0) + e.amount; });
+  const now = new Date(), months = now.getFullYear() > S.year ? 12 : Math.max(1, now.getMonth() + (now.getDate() >= 20 ? 1 : 0));
+  const f = 12 / Math.min(12, months);
+  return Object.entries(cat).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({id: uid(), name: k, base: Math.round(v * f), rate: null, wage: WAGE_RX.test(k), note: f > 1.001 ? `${months} aylık gerçekleşen ${TL(Math.round(v))}, 12 aya tamamlandı` : 'Gerçekleşen'}));
+}
+function itemRate(b, it, inflOverride){ if (it.rate != null && it.rate !== '') return Number(it.rate); return it.wage ? Number(b.wage) : Number(inflOverride != null ? inflOverride : b.infl); }
+function budgetCalc(b, inflOverride){
+  const payers = unitList().length || 1;
+  const rows = b.items.map(it => { const r = itemRate(b, it, inflOverride), nx = Math.round(Number(it.base || 0) * (1 + r / 100)); return {it, r, next: nx}; });
+  const base = rows.reduce((a, x) => a + Number(x.it.base || 0), 0), sub = rows.reduce((a, x) => a + x.next, 0);
+  const reserve = Math.round(sub * Number(b.reserve || 0) / 100), total = sub + reserve;
+  const collect = Math.min(100, Math.max(50, Number(b.collect || 100))) / 100;
+  const raw = total / payers / 12 / collect, step = Math.max(1, Number(b.round || 1));
+  const aidat = Math.ceil(raw / step) * step;
+  return {rows, base, sub, reserve, total, payers, collect, raw, aidat, income: aidat * payers * 12 * collect};
+}
+function vButce(){
+  loadBudgets();
+  const b = budgetDraft(), c = budgetCalc(b), cur = Number(yc(S.year).aidat || 0), target = b.target;
+  const chg = cur > 0 ? (c.aidat - cur) / cur : 0;
+  const saved = S.budgets[target], dirty = !saved || JSON.stringify(saved.items) !== JSON.stringify(b.items) || Object.keys(BDEF).some(k => Number(saved[k]) !== Number(b[k]));
+  const scen = [['Piyasa beklentisi', Number(b.infl)], ['Temkinli', Math.round((Number(b.infl) + 8) * 10) / 10], ['Kötümser', Math.round(Math.max(Number(b.infl) + 15, 43) * 10) / 10]];
+  const num = (id, label, v, hint) => `<div class="field"><label for="${id}">${label}</label><div class="pct"><input id="${id}" class="bset" data-k="${id.slice(1)}" inputmode="decimal" value="${esc(v)}"><span>%</span></div>${hint ? `<span class="hint">${hint}</span>` : ''}</div>`;
+  const cy = S.budgets[S.year];
+  return `
+  <section class="card bud-hero">
+    <div class="bud-hero-l"><div class="glbl">${target} önerilen aylık aidat</div><div class="gbig num">${TL(c.aidat)}</div>
+      ${cur > 0 && c.aidat < cur * 0.7 ? `<div class="notice warnbox" style="margin:8px 0">Önerilen aidat şu ankinden çok düşük çıktı. Büyük ihtimalle bazı giderler (maaş, elektrik, su, sigorta, bakım sözleşmeleri) kayıtlarda eksik. Aşağıdaki kalemleri gerçek yıllık tutarlarla tamamla.</div>` : ''}
+      <div class="sub">Şu anki aidat ${TL(cur)} · ${cur > 0 ? `<b style="color:var(--${chg > 0 ? 'warn' : 'good'})">${chg >= 0 ? '+' : ''}${Math.round(chg * 100)}%</b>` : '—'} · daire başı yıllık ${TL(c.aidat * 12)}</div></div>
+    <div class="bud-hero-r">
+      <div class="kv"><span>${S.year} bazında yıllık gider</span><span class="num">${TL(c.base)}</span></div>
+      <div class="kv"><span>${target} tahmini gider</span><span class="num">${TL(c.sub)}</span></div>
+      <div class="kv"><span>Yedek akçe (%${esc(b.reserve)})</span><span class="num">${TL(c.reserve)}</span></div>
+      <div class="kv strong"><span>${target} toplam ihtiyaç</span><span class="num">${TL(c.total)}</span></div>
+    </div>
+  </section>
+  <section class="card" style="display:flex;flex-direction:column;gap:12px">
+    <div class="sec-h" style="margin:0"><h2>Varsayımlar</h2><span class="sub">${c.payers} daire üzerinden</span></div>
+    <div class="bud-grid">
+      ${num('bInfl', 'Genel enflasyon / fiyat artışı', b.infl, 'TCMB Aralık 2026 piyasa anketi: 2027 sonu %24,11')}
+      ${num('bWage', 'Personel / maaş artışı', b.wage, '2027 asgari ücret artışı %30')}
+      ${num('bReserve', 'Yedek akçe', b.reserve, 'Beklenmeyen giderler için pay')}
+      ${num('bCollect', 'Beklenen tahsilat oranı', b.collect, 'Ödemeyenler hesaba katılır; %100 = herkes öder')}
+    </div>
+    <div class="field" style="max-width:260px"><label for="bRound">Aidatı yukarı yuvarla</label><select id="bRound" class="bset" data-k="round">${[1, 10, 25, 50, 100].map(v => `<option value="${v}" ${Number(b.round) === v ? 'selected' : ''}>${v === 1 ? 'Yuvarlama' : v + ' TL\'ye'}</option>`).join('')}</select></div>
+  </section>
+  <section class="card" style="display:flex;flex-direction:column;gap:10px">
+    <div class="sec-h" style="margin:0"><h2>Gider kalemleri</h2><span class="sub">yıllık tutarlar</span></div>
+    <div style="overflow-x:auto"><table class="cmptbl bud-tbl"><thead><tr><th>Kalem</th><th class="num">${S.year} yıllık (TL)</th><th class="num">Artış %</th><th class="num">${target} tahmini</th><th></th></tr></thead><tbody>
+      ${c.rows.map(({it, r, next}) => `<tr>
+        <td><input class="bitem" data-id="${esc(it.id)}" data-k="name" value="${esc(it.name)}" aria-label="Kalem adı">${it.note ? `<div class="sub" style="font-size:11px;margin-top:2px">${esc(it.note)}</div>` : ''}</td>
+        <td class="num"><input class="bitem num" data-id="${esc(it.id)}" data-k="base" inputmode="decimal" value="${esc(it.base)}" aria-label="Yıllık tutar"></td>
+        <td class="num"><input class="bitem num rate" data-id="${esc(it.id)}" data-k="rate" inputmode="decimal" value="${it.rate == null ? '' : esc(it.rate)}" placeholder="${it.wage ? b.wage : b.infl}" aria-label="Artış oranı">
+          <label class="wg"><input type="checkbox" class="bwage" data-id="${esc(it.id)}" ${it.wage ? 'checked' : ''}> maaş</label></td>
+        <td class="num"><b>${TL(next)}</b><div class="sub" style="font-size:11px">+%${Math.round(r * 10) / 10}</div></td>
+        <td><button class="iconbtn rm" data-act="bDel" data-id="${esc(it.id)}" aria-label="Kalemi sil">Sil</button></td></tr>`).join('')}
+      </tbody><tfoot><tr><td><b>Toplam</b></td><td class="num"><b>${TL(c.base)}</b></td><td></td><td class="num"><b>${TL(c.sub)}</b></td><td></td></tr></tfoot></table></div>
+    <p class="hint" style="margin:0">Artış % boş bırakılırsa genel enflasyon kullanılır; "maaş" işaretli kalemlerde personel artışı kullanılır. Bir kalem için farklı bir artış bekliyorsan (ör. elektrik zammı) kendi oranını yaz.</p>
+    <div class="actions">
+      <button class="btn" data-act="bAdd">+ Kalem ekle</button>
+      <button class="btn" data-act="bFill">${S.year} giderlerinden yeniden doldur</button>
+    </div>
+  </section>
+  <section class="card" style="display:flex;flex-direction:column;gap:10px">
+    <h2>Senaryolar</h2>
+    <p style="margin:0" class="sub">Genel enflasyon farklı çıkarsa aidat ne olur? (Maaş artışı ve kendi oranı girilmiş kalemler sabit kalır.)</p>
+    <div class="scen">${scen.map(([l, inf]) => { const s = budgetCalc(b, inf); return `<div class="scen-b"><span class="l">${l} · %${inf}</span><b class="num">${TL(s.aidat)}</b><span class="s">toplam ${TL(s.total)}</span></div>`; }).join('')}</div>
+    ${scen[2][1] >= 43 ? '<p class="hint" style="margin:0">Kötümser senaryo, TCMB anketinde hanehalkının 12 ay sonrası enflasyon beklentisine (%43) yakın tutuldu.</p>' : ''}
+  </section>
+  <section class="card" style="display:flex;flex-direction:column;gap:10px">
+    <div class="field"><label for="bNote">Not (genel kurula sunarken açıklama)</label><textarea id="bNote" class="bset" data-k="note" style="min-height:60px">${esc(b.note || '')}</textarea></div>
+    <div class="actions">
+      <button class="btn primary" data-act="bSave">${dirty ? 'Bütçeyi kaydet' : 'Kaydedildi ✓'}</button>
+      <button class="btn" data-act="bPdf">İşletme projesi (PDF)</button>
+      <button class="btn" data-act="bToKurul">Genel kurul gündemine ekle</button>
+    </div>
+    <p class="hint" style="margin:0">Kaydedilen bütçenin aidatı, "Yeni yıla geç" bölümünde ${target} aidatı olarak hazır gelir.</p>
+  </section>
+  ${cy ? budgetTrack(cy) : ''}`;
+}
+function budgetTrack(cy){
+  // bu yıl için daha önce yapılmış bütçe: kalem bazında harcanan / planlanan
+  const ex = expItems().filter(e => e.category !== 'Borç Geri Ödemesi'), act = {};
+  ex.forEach(e => { const k = e.category || 'Diğer'; act[k] = (act[k] || 0) + e.amount; });
+  const c = budgetCalc(cy), now = new Date(), part = now.getFullYear() > S.year ? 1 : (now.getMonth() + now.getDate() / 31) / 12;
+  return `<section class="card" style="display:flex;flex-direction:column;gap:10px">
+    <div class="sec-h" style="margin:0"><h2>${S.year} bütçesi: plan ve gerçekleşen</h2><span class="sub">yılın %${Math.round(part * 100)}'i geçti</span></div>
+    <div style="overflow-x:auto"><table class="cmptbl"><thead><tr><th>Kalem</th><th class="num">Planlanan</th><th class="num">Harcanan</th><th class="num">Kullanım</th></tr></thead><tbody>
+    ${c.rows.map(({it, next}) => { const a = act[it.name] || 0, u = next > 0 ? a / next : 0; return `<tr><td>${esc(it.name)}</td><td class="num">${TL(next)}</td><td class="num">${TL(a)}</td><td class="num"><span style="color:var(--${u > part + .1 ? 'bad' : u > part ? 'warn' : 'good'});font-weight:700">%${Math.round(u * 100)}</span></td></tr>`; }).join('')}
+    </tbody><tfoot><tr><td><b>Toplam</b></td><td class="num"><b>${TL(c.sub)}</b></td><td class="num"><b>${TL(ex.reduce((x, e) => x + e.amount, 0))}</b></td><td></td></tr></tfoot></table></div>
+    <p class="hint" style="margin:0">Kullanım oranı yılın geçen kısmından belirgin şekilde yüksekse kalem kırmızı görünür.</p></section>`;
+}
+function bItem(id){ return (S.bDraft.items || []).find(i => i.id === id); }
+async function bSave(){
+  const b = budgetDraft(), c = budgetCalc(b);
+  const doc = Object.assign({}, b, {kind: 'butce', aidat: c.aidat, total: c.total, updatedAt: Date.now()});
+  try { await db.doc('exp/butce-' + b.target).set(doc); S.budgets[b.target] = JSON.parse(JSON.stringify(doc)); toast(b.target + ' bütçesi kaydedildi'); render(); } catch(e){ toast(saveErr(e)); }
+}
+function budgetPdfHtml(){
+  const b = budgetDraft(), c = budgetCalc(b), site = (S.settings && S.settings.siteName) || 'Ustatahir Konutları', cur = Number(yc(S.year).aidat || 0);
+  return `<div style="width:760px;padding:36px;font-family:Arial,sans-serif;color:#10232b;font-size:12px">
+    <div style="border-bottom:3px solid #1f3a45;padding-bottom:10px;margin-bottom:16px"><div style="font-size:20px;font-weight:700">${esc(site)}</div><div style="font-size:15px">${b.target} Yılı İşletme Projesi (Tahmini Bütçe)</div><div style="color:#5d6e74">Hazırlanma: ${fmtDate(todayISO())}</div></div>
+    <table style="width:100%;border-collapse:collapse;margin-bottom:14px">
+      <tr style="background:#1f7a6f;color:#fff"><th style="text-align:left;padding:6px">Gider kalemi</th><th style="text-align:right;padding:6px">${S.year} yıllık</th><th style="text-align:right;padding:6px">Artış</th><th style="text-align:right;padding:6px">${b.target} tahmini</th></tr>
+      ${c.rows.map(({it, r, next}, i) => `<tr style="background:${i % 2 ? '#f6f9f9' : '#fff'}"><td style="padding:5px 6px">${esc(it.name)}</td><td style="text-align:right;padding:5px 6px">${TL(Number(it.base || 0))}</td><td style="text-align:right;padding:5px 6px">%${Math.round(r * 10) / 10}</td><td style="text-align:right;padding:5px 6px">${TL(next)}</td></tr>`).join('')}
+      <tr style="font-weight:700;border-top:2px solid #1f7a6f"><td style="padding:6px">Ara toplam</td><td style="text-align:right;padding:6px">${TL(c.base)}</td><td></td><td style="text-align:right;padding:6px">${TL(c.sub)}</td></tr>
+      <tr><td style="padding:6px">Yedek akçe (%${esc(b.reserve)})</td><td></td><td></td><td style="text-align:right;padding:6px">${TL(c.reserve)}</td></tr>
+      <tr style="font-weight:700;background:#eaf2f2"><td style="padding:6px">Toplam ihtiyaç</td><td></td><td></td><td style="text-align:right;padding:6px">${TL(c.total)}</td></tr></table>
+    <div style="display:flex;gap:12px;margin-bottom:14px">
+      <div style="flex:1;border:1px solid #d5dee0;border-radius:8px;padding:10px"><div style="color:#5d6e74">Önerilen aylık aidat</div><div style="font-size:22px;font-weight:700">${TL(c.aidat)}</div><div style="color:#5d6e74">Şu anki: ${TL(cur)}</div></div>
+      <div style="flex:2;border:1px solid #d5dee0;border-radius:8px;padding:10px;line-height:1.6">Hesap: toplam ihtiyaç ÷ ${c.payers} daire ÷ 12 ay ÷ %${esc(b.collect)} beklenen tahsilat, ${esc(b.round)} TL'ye yuvarlandı.<br>Varsayımlar: genel fiyat artışı %${esc(b.infl)}, personel artışı %${esc(b.wage)}.</div></div>
+    ${b.note ? `<div style="border-left:3px solid #1f7a6f;padding:6px 10px;background:#f6f9f9;margin-bottom:14px">${esc(b.note)}</div>` : ''}
+    <div style="color:#5d6e74;font-size:10.5px">Bu proje tahmindir; kat malikleri kurulunun onayıyla kesinleşir.</div></div>`;
+}
+async function bPdf(){
+  if (!pdfReady()) return; toast('PDF hazırlanıyor…');
+  try { const blob = await htmlToPdfBlob(budgetPdfHtml()); await dl.save({filename: 'Isletme_Projesi_' + budgetDraft().target + '.pdf', data: blob}); toast('PDF kaydedildi'); }
+  catch(e){ if (e && e.code === 'declined') toast('İndirme iptal edildi'); else toast('PDF oluşturulamadı.'); }
+}
+
+/* =====================================================================
+   GENEL KURUL VE KARAR DEFTERİ
+   Kayıt yeri: settings/main.kurul (sakinler yalnızca "paylaşılan" toplantıları ve kararları görür)
+   ===================================================================== */
+function kurulList(){ return ((S.settings && S.settings.kurul) || []).slice().sort((a, b) => (b.date || '').localeCompare(a.date || '')); }
+function kurulGet(id){ return ((S.settings && S.settings.kurul) || []).find(m => m.id === id); }
+async function kurulSave(m, msg){
+  const list = ((S.settings && S.settings.kurul) || []).filter(x => x.id !== m.id).concat([m]);
+  try { await db.doc('settings/main').update({kurul: list}); if (msg) toast(msg); return true; } catch(e){ toast(saveErr(e)); return false; }
+}
+function defaultGundem(year){
+  return ['Açılış ve yoklama', 'Divan başkanı ve kâtip seçimi', 'Yönetim faaliyet raporunun ve gelir-gider hesaplarının okunması', 'Denetim raporunun okunması',
+    'Yönetimin ibrası', year + ' yılı işletme projesinin görüşülmesi ve aylık aidatın belirlenmesi', 'Yönetici ve denetçi seçimi', 'Dilek ve temenniler', 'Kapanış'];
+}
+const KST = {plan: ['Planlandı', 'warn'], yapildi: ['Yapıldı', 'good'], iptal: ['İptal', 'mute']};
+function vKurul(){
+  if (S.kurulId && kurulGet(S.kurulId)) return vKurulMeeting(kurulGet(S.kurulId));
+  const list = kurulList(), all = [];
+  list.slice().reverse().forEach(m => (m.kararlar || []).forEach(k => all.push({m, k})));
+  return `
+  <section class="card" style="display:flex;flex-direction:column;gap:12px">
+    <div class="sec-h" style="margin:0"><h2>Genel kurul toplantıları</h2><button class="btn small primary" data-act="kNew">+ Yeni toplantı</button></div>
+    ${list.length ? `<div class="list">${list.map(m => `<button class="todo-row" data-act="kOpen" data-id="${esc(m.id)}">
+        <span class="ib ${m.status === 'yapildi' ? 'good' : 'accent'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></span>
+        <span class="grow"><span class="t">${esc(m.title)}</span><span class="s">${fmtDate(m.date)}${m.time ? ' · ' + esc(m.time) : ''}${m.place ? ' · ' + esc(m.place) : ''} · ${(m.gundem || []).length} madde · ${(m.kararlar || []).length} karar</span></span>
+        <span class="pill ${KST[m.status || 'plan'][1]}">${KST[m.status || 'plan'][0]}</span></button>`).join('')}</div>`
+      : '<div class="empty">Henüz toplantı yok. "Yeni toplantı" ile ilk genel kurulu planla: gündem, çağrı metni, yoklama, kararlar ve tutanak burada hazırlanır.</div>'}
+  </section>
+  <section class="card" style="display:flex;flex-direction:column;gap:10px">
+    <div class="sec-h" style="margin:0"><h2>Karar defteri</h2><span class="sub">${all.length} karar</span></div>
+    ${all.length ? `<div style="overflow-x:auto"><table class="cmptbl"><thead><tr><th>No</th><th>Tarih</th><th>Karar</th><th class="num">Kabul / Ret / Çekimser</th><th>Sonuç</th></tr></thead><tbody>
+      ${all.map(({m, k}) => `<tr><td><b>${esc(kararNo(m, k))}</b></td><td>${fmtDate(m.date)}</td><td>${esc(k.text)}</td><td class="num">${k.kabul || 0} / ${k.ret || 0} / ${k.cekimser || 0}</td><td><span class="pill ${k.sonuc === 'ret' ? 'bad' : 'good'}">${k.sonuc === 'ret' ? 'Reddedildi' : 'Kabul edildi'}</span></td></tr>`).join('')}
+      </tbody></table></div><div class="actions"><button class="btn" data-act="kDefterPdf">Karar defteri (PDF)</button></div>` : '<div class="sub">Toplantılarda alınan kararlar burada numaralı olarak birikir.</div>'}
+  </section>`;
+}
+function kararNo(m, k){ return (m.date || '').slice(0, 4) + '/' + k.no; }
+function kurulAttend(m){ const a = m.attend || {}; const var_ = Object.values(a).filter(v => v === 'var').length, vek = Object.values(a).filter(v => v === 'vekalet').length; return {var_, vek, n: var_ + vek, total: unitList().length}; }
+function vKurulMeeting(m){
+  const at = kurulAttend(m), need = Math.floor(at.total / 2) + 1, ok = at.n >= need;
+  const bl = Array.from(new Set(unitList().map(u => u.blok))).sort();
+  const bud = S.budgets[(m.date || '').slice(0, 4) * 1] || S.budgets[S.year + 1];
+  return `
+  <div class="actions" style="margin-bottom:10px"><button class="btn small" data-act="kBack">← Toplantılar</button></div>
+  <section class="card" style="display:flex;flex-direction:column;gap:12px">
+    <div class="sec-h" style="margin:0"><h2>${esc(m.title)}</h2><span class="pill ${KST[m.status || 'plan'][1]}">${KST[m.status || 'plan'][0]}</span></div>
+    <div class="row2"><div class="field"><label for="kTitle">Başlık</label><input id="kTitle" value="${esc(m.title)}"></div>
+      <div class="field"><label for="kType">Tür</label><select id="kType"><option value="olagan" ${m.type !== 'olaganustu' ? 'selected' : ''}>Olağan</option><option value="olaganustu" ${m.type === 'olaganustu' ? 'selected' : ''}>Olağanüstü</option></select></div></div>
+    <div class="row2"><div class="field"><label for="kDate">Tarih</label><input id="kDate" type="date" value="${esc(m.date || '')}"></div>
+      <div class="field"><label for="kTime">Saat</label><input id="kTime" type="time" value="${esc(m.time || '')}"></div></div>
+    <div class="field"><label for="kPlace">Yer</label><input id="kPlace" value="${esc(m.place || '')}" placeholder="ör. Site toplantı salonu"></div>
+    <div class="row2"><div class="field"><label for="kDate2">Yeter sayı olmazsa ikinci toplantı tarihi</label><input id="kDate2" type="date" value="${esc(m.date2 || '')}"></div>
+      <div class="field"><label for="kTime2">İkinci toplantı saati</label><input id="kTime2" type="time" value="${esc(m.time2 || '')}"></div></div>
+    <div class="field"><label for="kGundem">Gündem (her satır bir madde)</label><textarea id="kGundem" style="min-height:180px">${esc((m.gundem || []).join('\n'))}</textarea></div>
+    <div class="actions"><button class="btn primary" data-act="kSaveInfo">Bilgileri kaydet</button>
+      <select id="kStatus" aria-label="Durum" class="btn"><option value="plan" ${m.status === 'plan' || !m.status ? 'selected' : ''}>Planlandı</option><option value="yapildi" ${m.status === 'yapildi' ? 'selected' : ''}>Yapıldı</option><option value="iptal" ${m.status === 'iptal' ? 'selected' : ''}>İptal</option></select>
+      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="kShared" ${m.shared ? 'checked' : ''}> Sakinlere göster</label></div>
+    <p class="hint" style="margin:0">"Sakinlere göster" açıkken toplantı bilgisi ve kararlar sakinlerin ekranında görünür. Yoklama listesi gösterilmez.</p>
+  </section>
+  <section class="card" style="display:flex;flex-direction:column;gap:10px">
+    <h2>Toplantı çağrısı</h2>
+    <textarea id="kCall" style="min-height:220px">${esc(kurulCallText(m, bud))}</textarea>
+    <div class="actions"><button class="btn" data-act="kCopy">Kopyala</button><button class="btn wa" data-act="kWa">${WA_ICON}WhatsApp'ta paylaş</button><button class="btn" data-act="kAnn">Sakinlere duyuru olarak yayınla</button><button class="btn" data-act="kCallPdf">Çağrı (PDF)</button></div>
+    <p class="hint" style="margin:0">Kat Mülkiyeti Kanunu'na göre çağrının toplantıdan yeterli süre önce, gündemle birlikte bütün kat maliklerine ulaştırılması gerekir; imza karşılığı ya da iadeli taahhütlü göndermek ileride itirazları önler. Metni göndermeden önce düzenleyebilirsin.</p>
+  </section>
+  <section class="card" style="display:flex;flex-direction:column;gap:10px">
+    <div class="sec-h" style="margin:0"><h2>Yoklama</h2><span class="sub">dokun: yok → katıldı → vekâlet</span></div>
+    <div class="notice ${ok ? '' : 'warnbox'}"><b>${at.n} / ${at.total}</b> daire temsil ediliyor (${at.var_} katılan, ${at.vek} vekâlet). İlk toplantı için gereken: ${need} daire → <b>${ok ? 'yeter sayı sağlandı' : 'yeter sayı sağlanmadı'}</b>. <span class="sub">Kanunda arsa payı çoğunluğu da aranır; hesap yalnızca daire sayısına göredir.</span></div>
+    ${bl.map(b => `<div><div class="sub" style="font-weight:700;margin:4px 0">${esc(b)} Blok</div><div class="chips">${unitList().filter(u => u.blok === b).sort((x, y) => Number(x.no) - Number(y.no)).map(u => { const s = (m.attend || {})[u.kod] || ''; return `<button class="chip att ${s}" data-act="kAtt" data-kod="${esc(u.kod)}" aria-pressed="${!!s}">${esc(u.no)}${s === 'vekalet' ? ' V' : ''}</button>`; }).join('')}</div></div>`).join('')}
+    ${Object.entries(m.attend || {}).filter(([, v]) => v === 'vekalet').length ? `<div class="field"><label>Vekiller</label>${Object.entries(m.attend || {}).filter(([, v]) => v === 'vekalet').sort().map(([k]) => `<div class="row2" style="align-items:center"><span><b>${esc(k)}</b></span><input class="kprox" data-kod="${esc(k)}" value="${esc((m.proxies || {})[k] || '')}" placeholder="Vekilin adı"></div>`).join('')}</div>` : ''}
+  </section>
+  <section class="card" style="display:flex;flex-direction:column;gap:10px">
+    <div class="sec-h" style="margin:0"><h2>Kararlar</h2><span class="sub">${(m.kararlar || []).length} karar</span></div>
+    ${(m.kararlar || []).map(k => `<div class="karar"><div class="karar-h"><b>Karar ${esc(kararNo(m, k))}</b><span class="pill ${k.sonuc === 'ret' ? 'bad' : 'good'}">${k.sonuc === 'ret' ? 'Reddedildi' : 'Kabul edildi'}</span></div><div>${esc(k.text)}</div><div class="sub">Kabul ${k.kabul || 0} · Ret ${k.ret || 0} · Çekimser ${k.cekimser || 0}</div><div class="actions" style="margin-top:6px"><button class="iconbtn rm" data-act="kDelKarar" data-no="${k.no}">Sil</button></div></div>`).join('')}
+    <div class="field"><label for="kkText">Yeni karar</label><textarea id="kkText" style="min-height:70px" placeholder="ör. ${(m.date || '').slice(0, 4) || S.year + 1} yılı aylık aidatının ${bud ? TL(bud.aidat) : '…'} olarak belirlenmesine,"></textarea></div>
+    <div class="row3"><div class="field"><label for="kkY">Kabul</label><input id="kkY" inputmode="numeric" value="${at.n || ''}"></div><div class="field"><label for="kkN">Ret</label><input id="kkN" inputmode="numeric" value="0"></div><div class="field"><label for="kkC">Çekimser</label><input id="kkC" inputmode="numeric" value="0"></div></div>
+    <div class="actions"><button class="btn primary" data-act="kAddKarar">Kararı ekle</button>${bud ? `<button class="btn" data-act="kBudKarar">Bütçe kararı metnini doldur</button>` : ''}</div>
+  </section>
+  <section class="card" style="display:flex;flex-direction:column;gap:10px">
+    <h2>Tutanak</h2>
+    <p style="margin:0" class="sub">Toplantı bilgileri, katılım, gündem ve kararlarla birlikte imza alanlı toplantı tutanağı.</p>
+    <div class="actions"><button class="btn primary" data-act="kTutanak">Toplantı tutanağı (PDF)</button><button class="btn" data-act="kAttList">Hazirun listesi (PDF)</button><button class="iconbtn rm" data-act="kDelete">Toplantıyı sil</button></div>
+  </section>`;
+}
+function kurulCallText(m, bud){
+  if (m.callText) return m.callText;
+  const site = (S.settings && S.settings.siteName) || 'Ustatahir Konutları';
+  const g = (m.gundem || []).map((x, i) => (i + 1) + '. ' + x).join('\n');
+  return `${site.toLocaleUpperCase('tr-TR')} KAT MALİKLERİ KURULU ${m.type === 'olaganustu' ? 'OLAĞANÜSTÜ' : 'OLAĞAN'} TOPLANTI ÇAĞRISI
+
+Sayın Kat Malikimiz,
+
+Kat malikleri kurulu ${m.type === 'olaganustu' ? 'olağanüstü' : 'olağan'} toplantısı ${m.date ? fmtDate(m.date) : '…'} tarihinde${m.time ? ' saat ' + m.time + "'de" : ''} ${m.place || '…'} adresinde aşağıdaki gündemle yapılacaktır.
+${m.date2 ? `\nİlk toplantıda yeter sayı sağlanamazsa ikinci toplantı ${fmtDate(m.date2)} tarihinde${m.time2 ? ' saat ' + m.time2 + "'de" : ''} aynı yerde, aynı gündemle yapılacaktır.\n` : ''}
+GÜNDEM
+${g}
+${bud ? `\n${bud.target} yılı tahmini işletme projesine göre önerilen aylık aidat ${TL(bud.aidat)}'dir. Proje toplantıda görüşülecektir.\n` : ''}
+Toplantıya katılamayacak kat maliklerimizin yazılı vekâletname ile temsil edilmeleri rica olunur.
+
+Saygılarımızla,
+${site} Yönetimi`;
+}
+function kurulPdfWrap(title, inner){ const site = (S.settings && S.settings.siteName) || 'Ustatahir Konutları'; return `<div style="width:760px;padding:40px;font-family:Arial,sans-serif;color:#10232b;font-size:12.5px;line-height:1.55"><div style="border-bottom:3px solid #1f3a45;padding-bottom:8px;margin-bottom:16px"><div style="font-size:19px;font-weight:700">${esc(site)}</div><div style="font-size:14px">${esc(title)}</div></div>${inner}</div>`; }
+function kurulTutanakHtml(m){
+  const at = kurulAttend(m), units = unitList().slice().sort((a, b) => a.kod.localeCompare(b.kod));
+  const sig = ['Divan Başkanı', 'Kâtip', 'Üye'].map(x => `<div style="flex:1;text-align:center"><div style="height:56px"></div><div style="border-top:1px solid #10232b;padding-top:4px">${x}</div></div>`).join('');
+  return kurulPdfWrap(m.title + ' Tutanağı', `
+    <p><b>Tarih:</b> ${fmtDate(m.date)}${m.time ? ' ' + esc(m.time) : ''} &nbsp; <b>Yer:</b> ${esc(m.place || '')} &nbsp; <b>Tür:</b> ${m.type === 'olaganustu' ? 'Olağanüstü' : 'Olağan'}</p>
+    <p><b>Katılım:</b> ${at.total} bağımsız bölümden ${at.n}'i temsil edildi (${at.var_} asaleten, ${at.vek} vekâleten).<br>Katılanlar: ${units.filter(u => (m.attend || {})[u.kod]).map(u => esc(u.kod) + ((m.attend || {})[u.kod] === 'vekalet' ? ' (vekili: ' + esc((m.proxies || {})[u.kod] || '…') + ')' : '')).join(', ') || '—'}</p>
+    <p style="font-weight:700;margin:14px 0 4px">Gündem</p><ol style="margin:0 0 12px 18px;padding:0">${(m.gundem || []).map(x => `<li>${esc(x)}</li>`).join('')}</ol>
+    <p style="font-weight:700;margin:14px 0 4px">Alınan kararlar</p>
+    ${(m.kararlar || []).length ? (m.kararlar || []).map(k => `<div style="margin-bottom:8px"><b>Karar ${esc(kararNo(m, k))}:</b> ${esc(k.text)}<br><span style="color:#5d6e74">Kabul ${k.kabul || 0}, ret ${k.ret || 0}, çekimser ${k.cekimser || 0} oyla ${k.sonuc === 'ret' ? 'reddedildi' : 'kabul edildi'}.</span></div>`).join('') : '<p>—</p>'}
+    <p style="margin-top:16px">İşbu tutanak toplantı sonunda okunarak imza altına alınmıştır.</p>
+    <div style="display:flex;gap:24px;margin-top:24px">${sig}</div>`);
+}
+function kurulHazirunHtml(m){
+  const units = unitList().slice().sort((a, b) => a.blok.localeCompare(b.blok) || Number(a.no) - Number(b.no));
+  return kurulPdfWrap(m.title + ' · Hazirun Listesi', `<p>Tarih: ${fmtDate(m.date)} · Yer: ${esc(m.place || '')}</p>
+    <table style="width:100%;border-collapse:collapse;font-size:11.5px"><tr style="background:#1f7a6f;color:#fff"><th style="padding:5px;text-align:left">Daire</th><th style="padding:5px;text-align:left">Kat maliki</th><th style="padding:5px;text-align:left">Katılım</th><th style="padding:5px;text-align:left;width:150px">İmza</th></tr>
+    ${units.map((u, i) => { const s = (m.attend || {})[u.kod]; const p = typeof person === 'function' ? person(u.kod) : {}; return `<tr style="background:${i % 2 ? '#f6f9f9' : '#fff'}"><td style="padding:6px 5px;border-bottom:1px solid #d5dee0">${esc(u.kod)}</td><td style="padding:6px 5px;border-bottom:1px solid #d5dee0">${esc((p && p.malikAd) || u.malik || '')}</td><td style="padding:6px 5px;border-bottom:1px solid #d5dee0">${s === 'var' ? 'Asaleten' : s === 'vekalet' ? 'Vekâleten: ' + esc((m.proxies || {})[u.kod] || '') : ''}</td><td style="border-bottom:1px solid #d5dee0"></td></tr>`; }).join('')}</table>`);
+}
+function kurulDefterHtml(){
+  const rows = []; kurulList().slice().reverse().forEach(m => (m.kararlar || []).forEach(k => rows.push({m, k})));
+  return kurulPdfWrap('Karar Defteri', rows.map(({m, k}) => `<div style="border-bottom:1px solid #d5dee0;padding:8px 0"><b>${esc(kararNo(m, k))}</b> · ${fmtDate(m.date)} · ${esc(m.title)}<br>${esc(k.text)}<br><span style="color:#5d6e74">Kabul ${k.kabul || 0}, ret ${k.ret || 0}, çekimser ${k.cekimser || 0} · ${k.sonuc === 'ret' ? 'Reddedildi' : 'Kabul edildi'}</span></div>`).join('') || '<p>Henüz karar yok.</p>');
+}
+async function kurulPdf(html, name){
+  if (!pdfReady()) return; toast('PDF hazırlanıyor…');
+  try { const blob = await htmlToPdfBlob(html); await dl.save({filename: name + '.pdf', data: blob}); toast('PDF kaydedildi'); }
+  catch(e){ if (e && e.code === 'declined') toast('İndirme iptal edildi'); else toast('PDF oluşturulamadı.'); }
+}
+function kurulReadInfo(m){
+  const v = id => (document.getElementById(id) || {}).value;
+  return Object.assign({}, m, {title: (v('kTitle') || '').trim() || m.title, type: v('kType') || m.type, date: v('kDate') || '', time: v('kTime') || '', place: (v('kPlace') || '').trim(),
+    date2: v('kDate2') || '', time2: v('kTime2') || '', gundem: (v('kGundem') || '').split('\n').map(x => x.replace(/^\s*\d+[.)-]\s*/, '').trim()).filter(Boolean),
+    status: v('kStatus') || m.status || 'plan', shared: !!(document.getElementById('kShared') || {}).checked});
+}
+async function kurulAction(a, t){
+  const m = S.kurulId ? kurulGet(S.kurulId) : null;
+  switch (a) {
+    case 'kNew': { const y = S.year + 1, d = new Date(); d.setDate(d.getDate() + 21); const iso = d.toISOString().slice(0, 10); const d2 = new Date(d); d2.setDate(d2.getDate() + 7);
+      const nm = {id: uid(), title: y + ' Olağan Genel Kurul Toplantısı', type: 'olagan', date: iso, time: '19:00', place: '', date2: d2.toISOString().slice(0, 10), time2: '19:00', gundem: defaultGundem(y), status: 'plan', attend: {}, proxies: {}, kararlar: [], shared: false, createdAt: Date.now()};
+      if (await kurulSave(nm, 'Toplantı oluşturuldu')) { S.kurulId = nm.id; render(); window.scrollTo(0, 0); } return; }
+    case 'kOpen': S.kurulId = t.dataset.id; render(); window.scrollTo(0, 0); return;
+    case 'kBack': S.kurulId = null; render(); return;
+    case 'kDefterPdf': return kurulPdf(kurulDefterHtml(), 'Karar_Defteri_' + todayISO());
+  }
+  if (!m) return;
+  switch (a) {
+    case 'kSaveInfo': { const nm = kurulReadInfo(m); const ct = $('#kCall'); if (ct && ct.value !== kurulCallText(Object.assign({}, m, {callText: null}), S.budgets[S.year + 1])) nm.callText = ct.value; await kurulSave(nm, 'Toplantı bilgileri kaydedildi'); return; }
+    case 'kCopy': try { await navigator.clipboard.writeText($('#kCall').value); toast('Çağrı metni kopyalandı'); } catch(e){ toast('Kopyalanamadı; metni seçip kopyala.'); } return;
+    case 'kWa': window.open('https://wa.me/?text=' + encodeURIComponent($('#kCall').value), '_blank', 'noopener'); return;
+    case 'kAnn': { const text = $('#kCall').value; const list = ((S.settings && S.settings.announcements) || []).concat([{id: uid(), date: todayISO(), title: m.title + ' (' + fmtDate(m.date) + ')', text, public: true}]);
+      try { await db.doc('settings/main').update({announcements: list}); toast('Çağrı duyuru olarak yayınlandı'); } catch(e){ toast(saveErr(e)); } return; }
+    case 'kCallPdf': return kurulPdf(kurulPdfWrap(m.title, `<div style="white-space:pre-wrap">${esc($('#kCall').value)}</div>`), 'Genel_Kurul_Cagrisi_' + (m.date || todayISO()));
+    case 'kAtt': { const k = t.dataset.kod, cur = (m.attend || {})[k] || '', next = cur === '' ? 'var' : cur === 'var' ? 'vekalet' : '';
+      const nm = kurulReadInfo(m); nm.attend = Object.assign({}, m.attend); if (next) nm.attend[k] = next; else delete nm.attend[k]; await kurulSave(nm); return; }
+    case 'kAddKarar': { const text = ($('#kkText').value || '').trim(); if (!text) { toast('Karar metnini yaz.'); return; }
+      const y = parseInt($('#kkY').value, 10) || 0, n = parseInt($('#kkN').value, 10) || 0, c = parseInt($('#kkC').value, 10) || 0;
+      const nm = kurulReadInfo(m); const ks = (m.kararlar || []).slice(); const no = ks.reduce((a, k) => Math.max(a, k.no || 0), 0) + 1;
+      ks.push({no, text, kabul: y, ret: n, cekimser: c, sonuc: y > n ? 'kabul' : 'ret'}); nm.kararlar = ks; await kurulSave(nm, 'Karar ' + no + ' eklendi'); return; }
+    case 'kBudKarar': { const bud = S.budgets[(m.date || '').slice(0, 4) * 1] || S.budgets[S.year + 1]; if (!bud) return;
+      $('#kkText').value = `${bud.target} yılı işletme projesinin ${TL(bud.total)} toplam gider tahminiyle kabulüne ve aylık aidatın daire başı ${TL(bud.aidat)} olarak belirlenmesine,`; return; }
+    case 'kDelKarar': { const no = Number(t.dataset.no); if (!confirmTwice(t)) return; const nm = kurulReadInfo(m); nm.kararlar = (m.kararlar || []).filter(k => k.no !== no); await kurulSave(nm, 'Karar silindi'); return; }
+    case 'kTutanak': return kurulPdf(kurulTutanakHtml(kurulReadInfo(m)), 'Genel_Kurul_Tutanagi_' + (m.date || todayISO()));
+    case 'kAttList': return kurulPdf(kurulHazirunHtml(kurulReadInfo(m)), 'Hazirun_Listesi_' + (m.date || todayISO()));
+    case 'kDelete': { if (!confirmTwice(t)) return; const list = ((S.settings && S.settings.kurul) || []).filter(x => x.id !== m.id);
+      try { await db.doc('settings/main').update({kurul: list}); S.kurulId = null; toast('Toplantı silindi'); render(); } catch(e){ toast(saveErr(e)); } return; }
+  }
+}
+function confirmTwice(btn){ if (btn.dataset.armed === '1') return true; btn.dataset.armed = '1'; const o = btn.textContent; btn.textContent = 'Emin misin? Tekrar bas'; btn.classList.add('confirm'); setTimeout(() => { btn.dataset.armed = ''; btn.textContent = o; btn.classList.remove('confirm'); }, 5000); return false; }
+function residentKurulHtml(){
+  const ms = ((S.settings && S.settings.kurul) || []).filter(m => m.shared && m.status !== 'iptal').sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  if (!ms.length) return '';
+  const up = ms.filter(m => m.status === 'plan' && (m.date || '') >= todayISO()).pop();
+  const ks = []; ms.forEach(m => (m.kararlar || []).forEach(k => ks.push({m, k})));
+  return `${up ? `<section class="card" style="display:flex;flex-direction:column;gap:8px"><div class="sec-h" style="margin:0"><h2>Yaklaşan genel kurul</h2><span class="pill warn">${fmtDate(up.date)}</span></div>
+      <div><b>${esc(up.title)}</b><div class="sub">${fmtDate(up.date)}${up.time ? ' · saat ' + esc(up.time) : ''}${up.place ? ' · ' + esc(up.place) : ''}</div></div>
+      <ol style="margin:0;padding-left:20px">${(up.gundem || []).map(g => `<li>${esc(g)}</li>`).join('')}</ol>
+      <p class="hint" style="margin:0">Katılamıyorsanız yazılı vekâletname ile temsil edilebilirsiniz.</p></section>` : ''}
+    ${ks.length ? `<section class="card" style="display:flex;flex-direction:column;gap:8px"><h2>Genel kurul kararları</h2>
+      ${ks.slice(0, 12).map(({m, k}) => `<div class="karar"><div class="karar-h"><b>${esc(kararNo(m, k))}</b><span class="sub">${fmtDate(m.date)}</span></div><div>${esc(k.text)}</div><div class="sub">${k.sonuc === 'ret' ? 'Reddedildi' : 'Kabul edildi'}</div></div>`).join('')}</section>` : ''}`;
+}
+
 /* ---------- data ---------- */
 function setYear(y){
   if (S.year === y && unsubL) return;
