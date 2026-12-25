@@ -2096,6 +2096,8 @@ document.addEventListener('click', async ev => {
     case 'bSave': bSave(); break;
     case 'bPdf': bPdf(); break;
     case 'bXlsx': budgetXlsx(); break;
+    case 'bExAdd': { const b = budgetDraft(); b.extras.push({id: uid(), name: '', amount: 0, note: ''}); render(); const ins = document.querySelectorAll('.bextra[data-k="name"]'); if (ins.length) ins[ins.length - 1].focus(); break; }
+    case 'bExDel': { const b = budgetDraft(); b.extras = b.extras.filter(x => x.id !== t.dataset.id); render(); break; }
     case 'bToKurul': { if (!S.budgets[S.year + 1]) await bSave(); const pl = kurulList().find(m => m.status === 'plan'); S.view = 'kurul'; if (pl) { S.kurulId = pl.id; render(); window.scrollTo(0, 0); } else await kurulAction('kNew', t); break; }
     case 'kNew': case 'kOpen': case 'kBack': case 'kDefterPdf': case 'kSaveInfo': case 'kCopy': case 'kWa': case 'kAnn': case 'kCallPdf': case 'kAtt': case 'kAddKarar': case 'kBudKarar': case 'kDelKarar': case 'kTutanak': case 'kAttList': case 'kDelete':
       await kurulAction(a, t); break;
@@ -2117,8 +2119,9 @@ document.addEventListener('input', ev => {
 });
 document.addEventListener('change', ev => {
   { const e = ev.target;
-    if (e.classList && e.classList.contains('bset')) { const b = budgetDraft(); const k = e.dataset.k; b[k] = (k === 'note' || k === 'extraNote') ? e.value : (parseAmount(e.value) || 0); if (k !== 'note' && k !== 'extraNote') render(); return; }
+    if (e.classList && e.classList.contains('bset')) { const b = budgetDraft(); const k = e.dataset.k; b[k] = k === 'note' ? e.value : (parseAmount(e.value) || 0); if (k !== 'note') render(); return; }
     if (e.classList && e.classList.contains('bitem')) { const it = bItem(e.dataset.id); if (it) { const k = e.dataset.k; it[k] = k === 'name' ? e.value.trim() : (k === 'rate' ? (e.value.trim() === '' ? null : parseAmount(e.value)) : (parseAmount(e.value) || 0)); if (k !== 'name') it.note = k === 'base' ? '' : it.note; } render(); return; }
+    if (e.classList && e.classList.contains('bextra')) { const x = (budgetDraft().extras || []).find(i => i.id === e.dataset.id); if (x) { const k = e.dataset.k; x[k] = k === 'amount' ? (parseAmount(e.value) || 0) : e.value.trim(); } if (e.dataset.k === 'amount') render(); return; }
     if (e.classList && e.classList.contains('bwage')) { const it = bItem(e.dataset.id); if (it) it.wage = e.checked; render(); return; }
     if (e.classList && e.classList.contains('kprox')) { const m = kurulGet(S.kurulId); if (m) { const nm = kurulReadInfo(m); nm.proxies = Object.assign({}, m.proxies, {[e.dataset.kod]: e.value.trim()}); kurulSave(nm, 'Vekil kaydedildi'); } return; }
     if (e.id === 'kStatus' || e.id === 'kShared') { const m = kurulGet(S.kurulId); if (m) kurulSave(kurulReadInfo(m), 'Kaydedildi'); return; }
@@ -3033,7 +3036,7 @@ function buildReport(X){
    BÜTÇE: gider kalemleri + enflasyon / fiyat artışı varsayımları → gelecek yıl maliyeti ve aylık aidat
    Kayıt yeri: exp/butce-YYYY (yalnızca yönetici okur; "year" alanı olmadığı için gider listelerine karışmaz)
    ===================================================================== */
-const BDEF = {infl: 24, wage: 30, reserve: 10, collect: 95, round: 50, extra: 0};
+const BDEF = {infl: 24, wage: 30, reserve: 10, collect: 95, round: 50};
 const WAGE_RX = /maaş|maas|personel|görevli|gorevli|ücret|ucret|sgk|kapıcı|kapici|temizlik/i;
 S.budgets = S.budgets || {};
 async function loadBudgets(force){
@@ -3048,6 +3051,8 @@ function budgetDraft(){
   const saved = S.budgets[target];
   S.bDraft = saved ? JSON.parse(JSON.stringify(saved)) : Object.assign({target, base: S.year, items: [], note: ''}, BDEF);
   S.bDraft.target = target; for (const k in BDEF) if (S.bDraft[k] == null) S.bDraft[k] = BDEF[k];
+  if (!Array.isArray(S.bDraft.extras)) S.bDraft.extras = Number(S.bDraft.extra) > 0 ? [{id: uid(), name: S.bDraft.extraNote || 'Öngörülen ek gider', amount: Number(S.bDraft.extra), note: ''}] : [];
+  delete S.bDraft.extra; delete S.bDraft.extraNote;
   if (!saved) S.bDraft.items = budgetFromActuals();
   return S.bDraft;
 }
@@ -3063,7 +3068,7 @@ function itemRate(b, it, inflOverride){ if (it.rate != null && it.rate !== '') r
 function budgetCalc(b, inflOverride){
   const payers = unitList().length || 1;
   const rows = b.items.map(it => { const r = itemRate(b, it, inflOverride), nx = Math.round(Number(it.base || 0) * (1 + r / 100)); return {it, r, next: nx}; });
-  const extra = Math.round(Number(b.extra || 0));
+  const extra = Math.round((b.extras || []).reduce((a, x) => a + Number(x.amount || 0), 0));
   const base = rows.reduce((a, x) => a + Number(x.it.base || 0), 0), items = rows.reduce((a, x) => a + x.next, 0), sub = items + extra;
   const reserve = Math.round(sub * Number(b.reserve || 0) / 100), total = sub + reserve;
   const collect = Math.min(100, Math.max(50, Number(b.collect || 100))) / 100;
@@ -3073,9 +3078,10 @@ function budgetCalc(b, inflOverride){
 }
 function vButce(){
   loadBudgets();
+  if (!((S.year + 1) in S.budgets)) return '<section class="card"><div class="sub">Bütçe yükleniyor…</div></section>';
   const b = budgetDraft(), c = budgetCalc(b), cur = Number(yc(S.year).aidat || 0), target = b.target;
   const chg = cur > 0 ? (c.aidat - cur) / cur : 0;
-  const saved = S.budgets[target], dirty = !saved || JSON.stringify(saved.items) !== JSON.stringify(b.items) || Object.keys(BDEF).some(k => Number(saved[k] || 0) !== Number(b[k] || 0)) || (saved.extraNote || '') !== (b.extraNote || '');
+  const saved = S.budgets[target], dirty = !saved || JSON.stringify(saved.items) !== JSON.stringify(b.items) || Object.keys(BDEF).some(k => Number(saved[k] || 0) !== Number(b[k] || 0)) || JSON.stringify(saved.extras || []) !== JSON.stringify(b.extras || []);
   const scen = [['Piyasa beklentisi', Number(b.infl)], ['Temkinli', Math.round((Number(b.infl) + 8) * 10) / 10], ['Kötümser', Math.round(Math.max(Number(b.infl) + 15, 43) * 10) / 10]];
   const num = (id, label, v, hint) => `<div class="field"><label for="${id}">${label}</label><div class="pct"><input id="${id}" class="bset" data-k="${id.slice(1)}" inputmode="decimal" value="${esc(v)}"><span>%</span></div>${hint ? `<span class="hint">${hint}</span>` : ''}</div>`;
   const cy = S.budgets[S.year];
@@ -3100,10 +3106,6 @@ function vButce(){
       ${num('bReserve', 'Yedek akçe', b.reserve, 'Beklenmeyen giderler için pay')}
       ${num('bCollect', 'Beklenen tahsilat oranı', b.collect, 'Ödemeyenler hesaba katılır; %100 = herkes öder')}
     </div>
-    <div class="row2">
-      <div class="field"><label for="bExtra">Öngörülen ek giderler (${target}, TL)</label><input id="bExtra" class="bset" data-k="extra" inputmode="decimal" value="${esc(b.extra || '')}" placeholder="ör. 120.000"><span class="hint">Kayıtlarda olmayan, ${target} fiyatlarıyla tahmin ettiğin giderler. Üzerine enflasyon eklenmez.</span></div>
-      <div class="field"><label for="bExtraNote">Ek giderlerin açıklaması</label><input id="bExtraNote" class="bset" data-k="extraNote" value="${esc(b.extraNote || '')}" placeholder="ör. çatı onarımı, boya, kamera sistemi"></div>
-    </div>
     <div class="field" style="max-width:260px"><label for="bRound">Aidatı yukarı yuvarla</label><select id="bRound" class="bset" data-k="round">${[1, 10, 25, 50, 100].map(v => `<option value="${v}" ${Number(b.round) === v ? 'selected' : ''}>${v === 1 ? 'Yuvarlama' : v + ' TL\'ye'}</option>`).join('')}</select></div>
   </section>
   <section class="card" style="display:flex;flex-direction:column;gap:10px">
@@ -3116,13 +3118,24 @@ function vButce(){
           <label class="wg"><input type="checkbox" class="bwage" data-id="${esc(it.id)}" ${it.wage ? 'checked' : ''}> maaş</label></td>
         <td class="num"><b>${TL(next)}</b><div class="sub" style="font-size:11px">+%${Math.round(r * 10) / 10}</div></td>
         <td><button class="iconbtn rm" data-act="bDel" data-id="${esc(it.id)}" aria-label="Kalemi sil">Sil</button></td></tr>`).join('')}
-      ${c.extra ? `<tr class="extrarow"><td><b>Öngörülen ek giderler</b>${b.extraNote ? `<div class="sub" style="font-size:11px;margin-top:2px">${esc(b.extraNote)}</div>` : ''}</td><td class="num">—</td><td class="num">—</td><td class="num"><b>${TL(c.extra)}</b></td><td></td></tr>` : ''}
+      ${c.extra ? `<tr class="extrarow"><td><b>Öngörülen ek giderler</b><div class="sub" style="font-size:11px;margin-top:2px">${(b.extras || []).length} kalem, aşağıdaki listeden</div></td><td class="num">—</td><td class="num">—</td><td class="num"><b>${TL(c.extra)}</b></td><td></td></tr>` : ''}
       </tbody><tfoot><tr><td><b>Toplam</b></td><td class="num"><b>${TL(c.base)}</b></td><td></td><td class="num"><b>${TL(c.sub)}</b></td><td></td></tr></tfoot></table></div>
     <p class="hint" style="margin:0">Artış % boş bırakılırsa genel enflasyon kullanılır; "maaş" işaretli kalemlerde personel artışı kullanılır. Bir kalem için farklı bir artış bekliyorsan (ör. elektrik zammı) kendi oranını yaz.</p>
     <div class="actions">
       <button class="btn" data-act="bAdd">+ Kalem ekle</button>
       <button class="btn" data-act="bFill">${S.year} giderlerinden yeniden doldur</button>
     </div>
+  </section>
+  <section class="card" style="display:flex;flex-direction:column;gap:10px">
+    <div class="sec-h" style="margin:0"><h2>Öngörülen ek giderler</h2><span class="sub">${TL(c.extra)}</span></div>
+    <p class="sub" style="margin:0">Kayıtlarda olmayan, ${target} için öngördüğün harcamalar (onarım, boya, yeni ekipman…). Tutarları ${target} fiyatlarıyla yaz; üzerine enflasyon eklenmez. Toplamı bütçeye, aidata, senaryolara, PDF'e ve Excel'e kendiliğinden eklenir.</p>
+    ${(b.extras || []).length ? `<div style="overflow-x:auto"><table class="cmptbl bud-tbl"><thead><tr><th>Harcama</th><th class="num">Tutar (TL)</th><th>Not</th><th></th></tr></thead><tbody>
+      ${(b.extras || []).map(x => `<tr><td><input class="bextra" data-id="${esc(x.id)}" data-k="name" value="${esc(x.name)}" placeholder="ör. Çatı onarımı" aria-label="Harcama"></td>
+        <td class="num"><input class="bextra num" data-id="${esc(x.id)}" data-k="amount" inputmode="decimal" value="${x.amount ? esc(x.amount) : ''}" placeholder="0" aria-label="Tutar"></td>
+        <td><input class="bextra" data-id="${esc(x.id)}" data-k="note" value="${esc(x.note || '')}" placeholder="isteğe bağlı" aria-label="Not"></td>
+        <td><button class="iconbtn rm" data-act="bExDel" data-id="${esc(x.id)}" aria-label="Sil">Sil</button></td></tr>`).join('')}
+      </tbody><tfoot><tr><td><b>Toplam</b></td><td class="num"><b>${TL(c.extra)}</b></td><td colspan="2"></td></tr></tfoot></table></div>` : '<div class="empty">Henüz ek gider yok.</div>'}
+    <div class="actions"><button class="btn" data-act="bExAdd">+ Ek gider ekle</button></div>
   </section>
   <section class="card" style="display:flex;flex-direction:column;gap:10px">
     <h2>Senaryolar</h2>
@@ -3167,7 +3180,7 @@ function budgetPdfHtml(){
     <table style="width:100%;border-collapse:collapse;margin-bottom:14px">
       <tr style="background:#1f7a6f;color:#fff"><th style="text-align:left;padding:6px">Gider kalemi</th><th style="text-align:right;padding:6px">${S.year} yıllık</th><th style="text-align:right;padding:6px">Artış</th><th style="text-align:right;padding:6px">${b.target} tahmini</th></tr>
       ${c.rows.map(({it, r, next}, i) => `<tr style="background:${i % 2 ? '#f6f9f9' : '#fff'}"><td style="padding:5px 6px">${esc(it.name)}</td><td style="text-align:right;padding:5px 6px">${TL(Number(it.base || 0))}</td><td style="text-align:right;padding:5px 6px">%${Math.round(r * 10) / 10}</td><td style="text-align:right;padding:5px 6px">${TL(next)}</td></tr>`).join('')}
-      ${c.extra ? `<tr><td style="padding:5px 6px">Öngörülen ek giderler${b.extraNote ? ' (' + esc(b.extraNote) + ')' : ''}</td><td></td><td></td><td style="text-align:right;padding:5px 6px">${TL(c.extra)}</td></tr>` : ''}
+      ${(b.extras || []).filter(x => Number(x.amount) > 0).map(x => `<tr style="background:#fff8e6"><td style="padding:5px 6px">${esc(x.name || 'Ek gider')}${x.note ? ' <span style="color:#5d6e74">(' + esc(x.note) + ')</span>' : ''}</td><td style="text-align:right;padding:5px 6px">—</td><td style="text-align:right;padding:5px 6px">öngörü</td><td style="text-align:right;padding:5px 6px">${TL(Number(x.amount))}</td></tr>`).join('')}
       <tr style="font-weight:700;border-top:2px solid #1f7a6f"><td style="padding:6px">Ara toplam</td><td style="text-align:right;padding:6px">${TL(c.base)}</td><td></td><td style="text-align:right;padding:6px">${TL(c.sub)}</td></tr>
       <tr><td style="padding:6px">Yedek akçe (%${esc(b.reserve)})</td><td></td><td></td><td style="text-align:right;padding:6px">${TL(c.reserve)}</td></tr>
       <tr style="font-weight:700;background:#eaf2f2"><td style="padding:6px">Toplam ihtiyaç</td><td></td><td></td><td style="text-align:right;padding:6px">${TL(c.total)}</td></tr></table>
@@ -3399,13 +3412,14 @@ function buildBudgetXlsx(X){
   const A = {}; // hücre adresleri
   const asm = [['infl', 'Genel enflasyon / fiyat artışı', Number(b.infl) / 100, PCT, 'TCMB Aralık 2026 Piyasa Katılımcıları Anketi: 2027 sonu %24,11'],
     ['wage', 'Personel / maaş artışı', Number(b.wage) / 100, PCT, '2027 asgari ücret artışı yaklaşık %30'],
-    ['extra', 'Öngörülen ek giderler (' + T + ' fiyatlarıyla)', c.extra, MONEY, b.extraNote || 'Kayıtlarda olmayan, ' + T + ' için öngörülen giderler'],
     ['reserve', 'Yedek akçe', Number(b.reserve) / 100, PCT, 'Beklenmeyen giderler için pay'],
     ['collect', 'Beklenen tahsilat oranı', Number(b.collect) / 100, PCT, 'Aidatını ödemeyenler hesaba katılır'],
     ['units', 'Aidat ödeyen daire sayısı', c.payers, '0', ''], ['round', 'Aidat yuvarlama (TL)', Number(b.round) || 1, '0', 'Aidat bu tutarın katına yukarı yuvarlanır']];
   asm.forEach(([k, l, v, f, n]) => { cell(ws, r, 1, l); input(cell(ws, r, 2, v, f, {align: 'right'})); cell(ws, r, 3, n, null, {font: {size: 9.5, color: {argb: C.muted}}}); A[k] = 'B' + r; r++; });
+  const exList = (b.extras || []).filter(x => Number(x.amount) > 0 || x.name), nE = Math.max(exList.length, 1);
+  const n = c.rows.length, bStart = 5, bEnd = bStart + n - 1, eHead = bEnd + 2, eStart = eHead + 1, eEnd = eStart + nE - 1; // Bütçe sayfasındaki satırlar
+  cell(ws, r, 1, 'Öngörülen ek giderler (' + T + ' fiyatlarıyla)'); cell(ws, r, 2, F(`SUM('${T} Bütçe'!E${eStart}:E${eEnd})`, c.extra), MONEY, {align: 'right', font: {bold: true}}); cell(ws, r, 3, exList.length + ' kalem · ayrıntısı ve tutarları "' + T + ' Bütçe" sayfasında', null, {font: {size: 9.5, color: {argb: C.muted}}}); A.extra = 'B' + r; r++;
   r++; ws.mergeCells(r, 1, r, 3); ws.getCell(r, 1).value = 'Sonuç'; ws.getCell(r, 1).font = {bold: true, size: 12, color: {argb: C.petrol}}; ws.getCell(r, 1).border = {bottom: {style: 'medium', color: {argb: C.petrol}}}; r++;
-  const n = c.rows.length, bStart = 5, bEnd = bStart + n - 1; // Bütçe sayfasındaki kalem satırları
   const resRows = [
     ['base', Y + ' bazında yıllık gider (kayıtlar)', F(`SUM('${T} Bütçe'!B${bStart}:B${bEnd})`, c.base), MONEY],
     ['items', T + ' tahmini gider (kalemler, artış dahil)', F(`SUM('${T} Bütçe'!E${bStart}:E${bEnd})`, c.items), MONEY],
@@ -3436,10 +3450,15 @@ function buildBudgetXlsx(X){
     cell(wsB, rr, 5, F(`ROUND(B${rr}*(1+IF(D${rr}<>"",D${rr},IF(C${rr}="Evet",${SA(A.wage)},${SA(A.infl)}))),0)`, next), MONEY, {align: 'right', font: {bold: true}, fill: z});
     cell(wsB, rr, 6, F(`IF('Özet'!${A.sub}>0,E${rr}/'Özet'!${A.sub},0)`, c.sub > 0 ? next / c.sub : 0), PCT, {align: 'right', fill: z});
     cell(wsB, rr, 7, it.note || '', null, {font: {size: 9, color: {argb: C.muted}}, fill: z}); });
-  let rb = bEnd + 1;
-  cell(wsB, rb, 1, 'Öngörülen ek giderler', null, {font: {bold: true}}); cell(wsB, rb, 2, '—', null, {align: 'right'}); cell(wsB, rb, 5, F(`'Özet'!${A.extra}`, c.extra), MONEY, {align: 'right', font: {bold: true}});
-  cell(wsB, rb, 6, F(`IF('Özet'!${A.sub}>0,E${rb}/'Özet'!${A.sub},0)`, c.sub > 0 ? c.extra / c.sub : 0), PCT, {align: 'right'}); cell(wsB, rb, 7, b.extraNote || '', null, {font: {size: 9, color: {argb: C.muted}}}); rb++;
-  [['Ara toplam', F(`SUM(B${bStart}:B${bEnd})`, c.base), F(`SUM(E${bStart}:E${rb - 1})`, c.sub)], ['Yedek akçe', null, F(`'Özet'!${A.res}`, c.reserve)], ['Toplam ihtiyaç', null, F(`'Özet'!${A.total}`, c.total)]].forEach(([l, v1, v2], i) => {
+  // öngörülen ek giderler: ayrı bölüm, tutarlar sarı (değiştirilebilir)
+  { const hc = wsB.getCell(eHead, 1); wsB.mergeCells(eHead, 1, eHead, 7); hc.value = 'Öngörülen ek giderler (' + T + ' fiyatlarıyla, enflasyon eklenmez)'; hc.font = {bold: true, size: 11, color: {argb: C.petrol}}; hc.fill = fill(C.input); hc.border = {bottom: {style: 'medium', color: {argb: C.inputB}}}; }
+  (exList.length ? exList : [{name: '(ek gider yok)', amount: 0, note: ''}]).forEach((x, i) => { const rr = eStart + i;
+    cell(wsB, rr, 1, x.name || 'Ek gider'); cell(wsB, rr, 2, '—', null, {align: 'right'}); cell(wsB, rr, 3, ''); cell(wsB, rr, 4, '');
+    input(cell(wsB, rr, 5, Number(x.amount) || 0, MONEY, {align: 'right'}));
+    cell(wsB, rr, 6, F(`IF('Özet'!${A.sub}>0,E${rr}/'Özet'!${A.sub},0)`, c.sub > 0 ? (Number(x.amount) || 0) / c.sub : 0), PCT, {align: 'right'});
+    cell(wsB, rr, 7, x.note || '', null, {font: {size: 9, color: {argb: C.muted}}}); });
+  let rb = eEnd + 1;
+  [['Ara toplam', F(`SUM(B${bStart}:B${bEnd})`, c.base), F(`SUM(E${bStart}:E${bEnd})+SUM(E${eStart}:E${eEnd})`, c.sub)], ['Yedek akçe', null, F(`'Özet'!${A.res}`, c.reserve)], ['Toplam ihtiyaç', null, F(`'Özet'!${A.total}`, c.total)]].forEach(([l, v1, v2], i) => {
     const o = {font: {bold: true}, fill: C.soft}; cell(wsB, rb, 1, l, null, o); cell(wsB, rb, 2, v1, MONEY, Object.assign({align: 'right'}, o)); cell(wsB, rb, 3, '', null, o); cell(wsB, rb, 4, '', null, o); cell(wsB, rb, 5, v2, MONEY, Object.assign({align: 'right'}, o)); cell(wsB, rb, 6, '', null, o); cell(wsB, rb, 7, '', null, o);
     if (!i) wsB.getRow(rb).eachCell(x => { x.border = {top: {style: 'medium', color: {argb: C.teal}}, bottom: thin}; }); rb++; });
   wsB.views = [{state: 'frozen', ySplit: 4, showGridLines: false}];
